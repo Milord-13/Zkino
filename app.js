@@ -1,0 +1,3466 @@
+/**
+ * ZKino — Web Application Logic & State Controller
+ * Enhanced Version:
+ * - Multi-ticket display: Each purchased seat gets its own individual ticket voucher
+ * - Separate tabs for Active vs Cancelled/History tickets
+ * - Guest mode protection: If not logged in, tickets are hidden and email receipt note is shown
+ * - Drag-to-scroll swipe for dates on Home page (mouse drag & touch swipe)
+ * - Working Video Trailer (RUTUBE embed + direct watch button + stills gallery)
+ * - Vladimir city support & Руськино cinema
+ * - Full Spiderman listing in Afisha & Home
+ */
+
+// Default Movie Catalog Database (persisted in localStorage so Admin can add/edit/delete)
+const DEFAULT_MOVIES_DATA = {
+  'spiderman': {
+    id: 'spiderman',
+    title: 'Человек паук: новый день',
+    date: '14 ноября · 20:00',
+    sessions: ['14:00', '16:30', '18:45', '20:00'],
+    isNightOnly: false,
+    passportWarning: false,
+    type: 'Концерт / Кино',
+    cinema: 'Руськино',
+    city: 'Владимир',
+    hall: 'Зал 1 (IMAX Laser)',
+    format: 'IMAX 3D',
+    price: 1800,
+    vipPrice: 2200,
+    rating: '8.3',
+    age: '16+',
+    duration: '2 ч 28 мин',
+    genre: 'Фантастика, боевик, приключения',
+    director: 'Джон Уоттс',
+    cast: 'Том Холланд, Зендея, Бенедикт Камбербэтч, Уиллем Дефо',
+    description: 'Питер Паркер начинает новую главу жизни в Нью-Йорке после того, как мир забыл его имя. Пытаясь совмещать повседневность и бремя супергероя, Человек-паук сталкивается с новыми вызовами и опасностями «Нового дня».',
+    poster: 'assets/poster-spiderman.png',
+    thumb: 'assets/poster-spiderman.png',
+    category: 'action',
+    trailerEmbedUrl: 'https://rutube.ru/play/embed/c7664f89718247b94ff3745e8eba433c/',
+    trailerWatchUrl: 'https://rutube.ru/video/c7664f89718247b94ff3745e8eba433c/',
+    stills: [
+      'assets/poster-spiderman.png',
+      'assets/poster-avengers-endgame.png',
+      'assets/poster-avengers-infinity.png'
+    ]
+  },
+  'avengers-endgame': {
+    id: 'avengers-endgame',
+    title: 'Мстители: финал',
+    date: '14 ноября · 20:00',
+    sessions: ['15:00', '18:00', '20:00'],
+    isNightOnly: false,
+    passportWarning: false,
+    cinema: 'Руськино',
+    city: 'Владимир',
+    hall: 'Зал 1',
+    format: '3D Laser',
+    price: 1800,
+    vipPrice: 2200,
+    rating: '8.8',
+    age: '16+',
+    duration: '3 ч 01 мин',
+    genre: 'Фантастика, боевик, драма',
+    director: 'Энтони и Джо Руссо',
+    cast: 'Роберт Дауни мл., Крис Эванс, Марк Руффало, Крис Хемсворт, Скарлетт Йоханссон',
+    description: 'Оставшиеся в живых члены команды Мстителей и их союзники должны разработать новый план, который поможет отменить разрушительные действия Таноса и спасти вселенную.',
+    poster: 'assets/poster-avengers-endgame.png',
+    thumb: 'assets/poster-avengers-endgame.png',
+    category: 'action',
+    trailerEmbedUrl: 'https://rutube.ru/play/embed/ff931dd64c2204d079b0b6b3c202deb0/',
+    trailerWatchUrl: 'https://rutube.ru/video/ff931dd64c2204d079b0b6b3c202deb0/',
+    stills: [
+      'assets/poster-avengers-endgame.png',
+      'assets/poster-spiderman.png',
+      'assets/poster-avengers-infinity.png'
+    ]
+  },
+  'avengers-infinity': {
+    id: 'avengers-infinity',
+    title: 'Мстители: война бесконечности',
+    date: '15 ноября · 19:00',
+    sessions: ['14:30', '17:00', '19:00'],
+    isNightOnly: false,
+    passportWarning: false,
+    cinema: 'Киномакс',
+    city: 'Владимир',
+    hall: 'Зал 2',
+    format: '2D Dolby Atmos',
+    price: 1500,
+    vipPrice: 1900,
+    rating: '8.5',
+    age: '16+',
+    duration: '2 ч 29 мин',
+    genre: 'Фантастика, боевик, приключения',
+    director: 'Энтони и Джо Руссо',
+    cast: 'Роберт Дауни мл., Крис Хемсворт, Джош Бролин, Чедвик Боузман',
+    description: 'Мстители и их союзники продолжают защищать мир от угроз, которые слишком велики для одного супергероя. Из космических теней возникает новая опасность — Танос.',
+    poster: 'assets/poster-avengers-infinity.png',
+    thumb: 'assets/poster-avengers-infinity.png',
+    category: 'action',
+    trailerEmbedUrl: 'https://rutube.ru/play/embed/6481f4619a02366d70b92bd794c002ac/',
+    trailerWatchUrl: 'https://rutube.ru/video/6481f4619a02366d70b92bd794c002ac/',
+    stills: [
+      'assets/poster-avengers-infinity.png',
+      'assets/poster-avengers-endgame.png',
+      'assets/poster-spiderman.png'
+    ]
+  },
+  'kolobok': {
+    id: 'kolobok',
+    title: 'Колобок',
+    date: '15 ноября · 19:00',
+    sessions: ['11:00', '13:30', '16:00', '19:00'],
+    isNightOnly: false,
+    passportWarning: false,
+    cinema: 'Руськино',
+    city: 'Владимир',
+    hall: 'Зал 3',
+    format: '2D',
+    price: 1,
+    vipPrice: 500,
+    rating: '7.4',
+    age: '6+',
+    duration: '1 ч 35 мин',
+    genre: 'Сказка, семейный, комедия',
+    director: 'Дмитрий Дьяченко',
+    cast: 'Виктор Хориняк, Мила Сивацкая, Сергей Бурунов',
+    description: 'Весёлое и поучительное переосмысление знаменитой сказки. Колобок отправляется в грандиозное путешествие по волшебному Белогорью в поисках верных друзей.',
+    poster: 'assets/poster-kolobok.png',
+    thumb: 'assets/poster-kolobok.png',
+    category: 'comedy',
+    trailerEmbedUrl: 'https://rutube.ru/play/embed/bb4eec4c41921b1f612148bbdb165fa5/',
+    trailerWatchUrl: 'https://rutube.ru/video/bb4eec4c41921b1f612148bbdb165fa5/',
+    stills: [
+      'assets/poster-kolobok.png',
+      'assets/poster-kuzya.png',
+      'assets/poster-spiderman.png'
+    ]
+  },
+  'kuzya': {
+    id: 'kuzya',
+    title: 'Домовёнок Кузя',
+    date: '16 ноября · 19:30',
+    sessions: ['12:00', '14:45', '17:15', '19:30'],
+    isNightOnly: false,
+    passportWarning: false,
+    cinema: 'Киномакс',
+    city: 'Владимир',
+    hall: 'Зал 1',
+    format: '2D',
+    price: 2,
+    vipPrice: 500,
+    rating: '7.8',
+    age: '6+',
+    duration: '1 ч 40 мин',
+    genre: 'Семейный, приключения, комедия',
+    director: 'Виктор Лакисов',
+    cast: 'Марк Богатырёв, София Петрова, Сергей Бурунов (голос Кузи)',
+    description: 'Любимый сказочный персонаж возвращается! Домовёнок Кузя сбегает из плена Бабы Яги и оказывается в современной квартире девочки Наташи, где начинаются настоящие приключения.',
+    poster: 'assets/poster-kuzya.png',
+    thumb: 'assets/poster-kuzya.png',
+    category: 'comedy',
+    trailerEmbedUrl: 'https://rutube.ru/play/embed/2556322aabe008a8ca59efd0c87f9313/',
+    trailerWatchUrl: 'https://rutube.ru/video/2556322aabe008a8ca59efd0c87f9313/',
+    stills: [
+      'assets/poster-kuzya.png',
+      'assets/poster-kolobok.png',
+      'assets/poster-spiderman.png'
+    ]
+  },
+  'smile-2': {
+    id: 'smile-2',
+    title: 'Улыбка 2',
+    date: '15 ноября · 23:45',
+    sessions: ['22:45', '23:45', '00:30', '01:45', '02:30'],
+    isNightOnly: true,
+    passportWarning: true,
+    cinema: 'Руськино',
+    city: 'Владимир',
+    hall: 'Зал 1 (Night Horror)',
+    format: '2D Dolby Atmos',
+    price: 1600,
+    vipPrice: 2000,
+    rating: '7.9',
+    age: '18+',
+    duration: '2 ч 07 мин',
+    genre: 'Ужасы, триллер',
+    director: 'Паркер Финн',
+    cast: 'Наоми Скотт, Розмари ДеУитт, Лукас Гейдж',
+    description: 'Мировая поп-сенсация Скай Райли отправляется в масштабное мировое турне, но сталкивается со зловещей цепочкой пугающих событий. Возрастное ограничение 18+: вход в зал только при предъявлении паспорта РФ.',
+    poster: 'assets/still-smile2-1.jpg',
+    thumb: 'assets/poster-smile2.jpg',
+    category: 'horror',
+    trailerEmbedUrl: 'https://rutube.ru/play/embed/b00742ec48a5a775ad0bcaac377b4ec5/',
+    trailerWatchUrl: 'https://rutube.ru/video/b00742ec48a5a775ad0bcaac377b4ec5/',
+    stills: [
+      'assets/still-smile2-1.jpg',
+      'assets/still-smile2-2.jpg',
+      'assets/still-smile2-3.jpg'
+    ]
+  },
+  'astral': {
+    id: 'astral',
+    title: 'Астрал: Красная дверь',
+    date: '16 ноября · 00:15',
+    sessions: ['23:00', '00:15', '01:30', '02:45'],
+    isNightOnly: true,
+    passportWarning: true,
+    cinema: 'Киномакс',
+    city: 'Владимир',
+    hall: 'Зал 2 (Dark Room)',
+    format: '2D Digital',
+    price: 1500,
+    vipPrice: 1900,
+    rating: '7.6',
+    age: '18+',
+    duration: '1 ч 47 мин',
+    genre: 'Ужасы, мистика',
+    director: 'Патрик Уилсон',
+    cast: 'Тай Симпкинс, Патрик Уилсон, Роуз Бирн',
+    description: 'Чтобы навсегда похоронить своих демонов, семья Ламберт должна погрузиться в пугающий Астрал глубже, чем когда-либо. Возрастное ограничение 18+: вход строго по паспорту РФ для подтверждения совершеннолетия.',
+    poster: 'assets/still-astral-1.jpg',
+    thumb: 'assets/poster-astral.jpg',
+    category: 'horror',
+    trailerEmbedUrl: 'https://rutube.ru/play/embed/a3276e48f376f20a82a10ea32c957aeb/',
+    trailerWatchUrl: 'https://rutube.ru/video/a3276e48f376f20a82a10ea32c957aeb/',
+    stills: [
+      'assets/still-astral-1.jpg',
+      'assets/still-astral-2.jpg',
+      'assets/still-astral-3.jpg'
+    ]
+  },
+  'conjuring': {
+    id: 'conjuring',
+    title: 'Заклятие 4: Последний обряд',
+    date: '16 ноября · 01:00',
+    sessions: ['23:30', '01:00', '02:20'],
+    isNightOnly: true,
+    passportWarning: true,
+    cinema: 'Руськино',
+    city: 'Владимир',
+    hall: 'Зал 3 (Midnight Hall)',
+    format: '2D Atmos',
+    price: 1400,
+    vipPrice: 1800,
+    rating: '8.1',
+    age: '18+',
+    duration: '2 ч 15 мин',
+    genre: 'Ужасы, детектив',
+    director: 'Майкл Чавес',
+    cast: 'Патрик Уилсон, Вера Фармига, Миа Томлинсон',
+    description: 'Исследователи паранормальных явлений Эд и Лоррейн Уоррен берутся за самое пугающее дело в своей карьере. Возрастное ограничение 18+: обязательна проверка паспорта РФ на контроле.',
+    poster: 'assets/still-conjuring-1.jpg',
+    thumb: 'assets/poster-conjuring.jpg',
+    category: 'horror',
+    trailerEmbedUrl: 'https://rutube.ru/play/embed/4daf03fbb4f0ec8099ecefc621ad3ed7/',
+    trailerWatchUrl: 'https://rutube.ru/video/4daf03fbb4f0ec8099ecefc621ad3ed7/',
+    stills: [
+      'assets/still-conjuring-1.jpg',
+      'assets/still-conjuring-2.jpg',
+      'assets/still-conjuring-3.jpg'
+    ]
+  }
+};
+
+const MOVIES_STORAGE_KEY = 'zkino_movies_v2';
+const FEATURED_MOVIE_KEY = 'zkino_featured_movie_v2';
+
+function cloneDefaultMovies() {
+  return JSON.parse(JSON.stringify(DEFAULT_MOVIES_DATA));
+}
+
+function loadMoviesCatalog() {
+  try {
+    const raw = localStorage.getItem(MOVIES_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return parsed;
+      }
+    }
+  } catch (e) {}
+  const fresh = cloneDefaultMovies();
+  saveMoviesCatalog(fresh);
+  return fresh;
+}
+
+function saveMoviesCatalog(catalogObj) {
+  try {
+    localStorage.setItem(MOVIES_STORAGE_KEY, JSON.stringify(catalogObj || MOVIES_DATA));
+    return true;
+  } catch (e) {
+    showToast('Не удалось сохранить в память браузера: выберите постер меньшего размера');
+    return false;
+  }
+}
+
+let MOVIES_DATA = loadMoviesCatalog();
+
+function getFeaturedMovieId() {
+  try {
+    const saved = localStorage.getItem(FEATURED_MOVIE_KEY);
+    if (saved && MOVIES_DATA[saved]) return saved;
+  } catch (e) {}
+  if (MOVIES_DATA['spiderman']) return 'spiderman';
+  const keys = Object.keys(MOVIES_DATA);
+  return keys.length > 0 ? keys[0] : null;
+}
+
+function setFeaturedMovieId(movieId) {
+  try {
+    localStorage.setItem(FEATURED_MOVIE_KEY, movieId || '');
+  } catch (e) {}
+}
+
+// ==================== ACCOUNTS & ROLE STORAGE ====================
+const DEFAULT_USERS = [
+  {
+    id: 'user_admin_1',
+    username: 'bobka',
+    password: '12345678',
+    name: 'Bobka',
+    email: 'bobka.admin@zkino.ru',
+    phone: '+7 (999) 000-00-01',
+    role: 'admin',
+    permissions: ['admin_panel', 'manage_movies', 'manage_sessions', 'manage_users'],
+    cards: [
+      {
+        id: 'card_bobka_1',
+        number: '2200 1234 5678 9012',
+        holder: 'BOBKA ADMIN',
+        expiry: '09/28',
+        brand: 'mir',
+        isDefault: true
+      },
+      {
+        id: 'card_bobka_2',
+        number: '4276 3800 5555 4321',
+        holder: 'BOBKA ADMIN',
+        expiry: '11/27',
+        brand: 'visa',
+        isDefault: false
+      }
+    ]
+  },
+  {
+    id: 'user_regular_1',
+    username: 'aboba',
+    password: '12345678',
+    name: 'Aboba',
+    email: 'aboba@zkino.ru',
+    phone: '+7 (999) 111-22-33',
+    role: 'user',
+    permissions: ['book_tickets'],
+    cards: [
+      {
+        id: 'card_aboba_1',
+        number: '5469 1100 8888 7777',
+        holder: 'ABOBA USER',
+        expiry: '05/29',
+        brand: 'mastercard',
+        isDefault: true
+      }
+    ]
+  }
+];
+
+function getUsersDatabase() {
+  try {
+    const raw = localStorage.getItem('zkino_users');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        let changed = false;
+        parsed.forEach(u => {
+          if (u.username === 'bobka' && !u.role) {
+            u.id = u.id || 'user_admin_1';
+            u.role = 'admin';
+            u.permissions = ['admin_panel', 'manage_movies', 'manage_sessions', 'manage_users'];
+            changed = true;
+          } else if (!u.role) {
+            u.role = 'user';
+            u.permissions = ['book_tickets'];
+            changed = true;
+          }
+        });
+        if (changed) saveUsersDatabase(parsed);
+        return parsed;
+      }
+    }
+  } catch (e) {}
+  saveUsersDatabase(DEFAULT_USERS);
+  return DEFAULT_USERS;
+}
+
+function saveUsersDatabase(users) {
+  try {
+    localStorage.setItem('zkino_users', JSON.stringify(users));
+  } catch (e) {}
+}
+
+function findUserByCredentials(loginOrPhoneOrEmail) {
+  const users = getUsersDatabase();
+  const q = String(loginOrPhoneOrEmail).trim().toLowerCase();
+  return users.find(u => 
+    u.username.toLowerCase() === q ||
+    u.email.toLowerCase() === q ||
+    u.phone.replace(/\D/g, '') === q.replace(/\D/g, '') ||
+    u.phone.toLowerCase() === q
+  );
+}
+
+function isCurrentUserAdmin() {
+  return Boolean(state.isLoggedIn && state.user && state.user.role === 'admin');
+}
+
+function syncCurrentUserToStorage(updatedUser, previousUsername = null) {
+  const users = getUsersDatabase();
+  const idx = users.findIndex(u =>
+    (updatedUser.id && u.id === updatedUser.id) ||
+    (previousUsername && u.username === previousUsername) ||
+    u.username === updatedUser.username
+  );
+  if (idx !== -1) {
+    users[idx] = updatedUser;
+  } else {
+    users.push(updatedUser);
+  }
+  saveUsersDatabase(users);
+  state.user = updatedUser;
+  try {
+    localStorage.setItem('zkino_current_user', JSON.stringify(updatedUser));
+  } catch (e) {}
+  updateUserProfileUI();
+}
+
+function getInitialCurrentUser() {
+  try {
+    const saved = localStorage.getItem('zkino_current_user');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      const users = getUsersDatabase();
+      const fresh = users.find(u =>
+        (parsed.id && u.id === parsed.id) ||
+        (parsed.username && u.username.toLowerCase() === parsed.username.toLowerCase())
+      );
+      if (fresh) return fresh;
+      return parsed;
+    }
+  } catch (e) {}
+  return DEFAULT_USERS[0];
+}
+
+const TICKETS_STORAGE_KEY = 'zkino_tickets_v2';
+
+const DEFAULT_TICKETS = [
+  {
+    id: 'ZK-849201-1',
+    ownerUsername: 'bobka',
+    ownerName: 'Bobka',
+    movieId: 'avengers-endgame',
+    movieTitle: 'Мстители: финал',
+    movieThumb: 'assets/poster-avengers-endgame.png',
+    movieCinema: 'Руськино',
+    movieCity: 'Владимир',
+    movieHall: 'Зал 1',
+    movieFormat: '3D Laser',
+    movieAge: '16+',
+    passportWarning: false,
+    sessionDate: '14 ноября',
+    sessionTime: '20:00',
+    row: 5,
+    col: 7,
+    isVip: true,
+    price: 2200,
+    status: 'active',
+    purchasedAt: '14 ноября, 18:45',
+    refundRequestedAt: null,
+    refundAmount: 2200
+  },
+  {
+    id: 'ZK-849201-2',
+    ownerUsername: 'bobka',
+    ownerName: 'Bobka',
+    movieId: 'avengers-endgame',
+    movieTitle: 'Мстители: финал',
+    movieThumb: 'assets/poster-avengers-endgame.png',
+    movieCinema: 'Руськино',
+    movieCity: 'Владимир',
+    movieHall: 'Зал 1',
+    movieFormat: '3D Laser',
+    movieAge: '16+',
+    passportWarning: false,
+    sessionDate: '14 ноября',
+    sessionTime: '20:00',
+    row: 5,
+    col: 8,
+    isVip: true,
+    price: 2200,
+    status: 'active',
+    purchasedAt: '14 ноября, 18:45',
+    refundRequestedAt: null,
+    refundAmount: 2200
+  }
+];
+
+function loadTicketsDatabase() {
+  try {
+    const raw = localStorage.getItem(TICKETS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (e) {}
+  const fresh = JSON.parse(JSON.stringify(DEFAULT_TICKETS));
+  saveTicketsDatabase(fresh);
+  return fresh;
+}
+
+function saveTicketsDatabase(ticketsArr) {
+  try {
+    localStorage.setItem(TICKETS_STORAGE_KEY, JSON.stringify(ticketsArr || state.tickets));
+  } catch (e) {}
+}
+
+function getCurrentUserTickets() {
+  if (!state.isLoggedIn || !state.user) return [];
+  const uname = (state.user.username || '').toLowerCase();
+  return (state.tickets || []).filter(t => (t.ownerUsername || '').toLowerCase() === uname);
+}
+
+function getTicketMovieInfo(t) {
+  const catalogMovie = MOVIES_DATA[t.movieId] || null;
+  const sessionDate = t.sessionDate || (catalogMovie ? catalogMovie.date.split('·')[0].trim() : '14 ноября');
+  const sessionTime = t.sessionTime || (catalogMovie ? (catalogMovie.date.split('·')[1] || '20:00').trim() : '20:00');
+  return {
+    title: t.movieTitle || (catalogMovie ? catalogMovie.title : 'Киносеанс'),
+    thumb: t.movieThumb || (catalogMovie ? catalogMovie.thumb : 'assets/poster-spiderman.png'),
+    cinema: t.movieCinema || (catalogMovie ? catalogMovie.cinema : 'Руськино'),
+    city: t.movieCity || (catalogMovie ? catalogMovie.city : 'Владимир'),
+    hall: t.movieHall || (catalogMovie ? catalogMovie.hall : 'Зал 1'),
+    format: t.movieFormat || (catalogMovie ? catalogMovie.format : '2D'),
+    age: t.movieAge || (catalogMovie ? catalogMovie.age : '12+'),
+    passportWarning: Boolean(t.passportWarning || t.movieAge === '18+' || (catalogMovie && (catalogMovie.passportWarning || catalogMovie.age === '18+'))),
+    dateLabel: `${sessionDate} · ${sessionTime}`,
+    sessionDate,
+    sessionTime
+  };
+}
+
+// Hall Seat Layout specification from Figma Node 38:2
+// 1 = Free Standard, 0 = Occupied ('×'), Row 5 = VIP (index 4)
+const SEAT_LAYOUT = [
+  // Row 1: 1, 2, x, x, 5, 6, 7, 8
+  [1, 1, 0, 0, 1, 1, 1, 1],
+  // Row 2: 1, 2, 3, 4, 5, x, 7, 8
+  [1, 1, 1, 1, 1, 0, 1, 1],
+  // Row 3: 1, x, x, 4, 5, 6, x, 8
+  [1, 0, 0, 1, 1, 1, 0, 1],
+  // Row 4: 1, 2, 3, 4, x, x, 7, 8
+  [1, 1, 1, 1, 0, 0, 1, 1],
+  // Row 5 (VIP Row): 1, 2, x, 4, 5, 6, 7, 8
+  [1, 1, 0, 1, 1, 1, 1, 1]
+];
+
+// App Global State
+const state = {
+  currentView: 'home',
+  navigationHistory: ['home'],
+  currentMovieId: 'avengers-endgame',
+  currentMovieDate: '14 ноября',
+  currentMovieSession: '20:00',
+  selectedSeats: [],
+  isProcessingPayment: false,
+  activePaymentMethod: 'card', // 'card' | 'sbp'
+  selectedPaymentCardId: null, // Selected card ID in payment flow
+  isLoggedIn: true,
+  user: getInitialCurrentUser(),
+  tempRegData: null,
+  tempProfileEditData: null,
+  activeTicketsTab: 'active', // 'active' | 'cancelled'
+  // Individual Tickets Collection persisted in localStorage per account
+  tickets: loadTicketsDatabase(),
+  pendingCancelTicketId: null, // ticket ID targeted for cancellation
+  activeFilter: 'all',
+  activeFormat: 'Все',
+  adminActiveTab: 'movies',
+  adminAgeFilter: 'all',
+  adminPendingDeleteMovieId: null,
+  adminTempPosterDataUrl: '',
+  selectedCity: 'Владимир',
+  selectedDate: '14 ноября',
+  theme: 'light', // 'light' | 'dark'
+  qrTimerSeconds: 15 * 60,
+  qrTimerInterval: null
+};
+
+// Format currency
+function formatRub(val) {
+  return new Intl.NumberFormat('ru-RU').format(val) + ' ₽';
+}
+
+// Set View Mode (Phone Mockup vs Fluid Desktop)
+function setViewMode(mode) {
+  const body = document.body;
+  const btnPhone = document.getElementById('btnPhoneMode');
+  const btnFluid = document.getElementById('btnFluidMode');
+
+  if (mode === 'fluid') {
+    body.classList.remove('phone-mode');
+    body.classList.add('fluid-mode');
+    btnFluid.classList.add('active');
+    btnPhone.classList.remove('active');
+  } else {
+    body.classList.remove('fluid-mode');
+    body.classList.add('phone-mode');
+    btnPhone.classList.add('active');
+    btnFluid.classList.remove('active');
+  }
+}
+
+// Dark / Light Theme Toggle
+function toggleTheme() {
+  const root = document.documentElement;
+  const currentTheme = root.getAttribute('data-theme') || 'light';
+  const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', newTheme);
+  state.theme = newTheme;
+
+  const themeIcon = document.getElementById('themeToggleBtn');
+  if (themeIcon) {
+    themeIcon.innerHTML = newTheme === 'dark' 
+      ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg> <span>Светлая</span>'
+      : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg> <span>Кино-тема</span>';
+  }
+  showToast(newTheme === 'dark' ? 'Включена ночная кино-тема' : 'Включена светлая тема');
+}
+
+// Router: Navigate to view
+function navigateTo(viewName, addToHistory = true) {
+  // RBAC Guard: protect admin panel from non-admin users
+  if (viewName === 'admin' && !isCurrentUserAdmin()) {
+    showToast('Доступ разрешён только администратору');
+    viewName = 'home';
+  }
+
+  const views = [
+    'home', 'afisha', 'booking', 'payment', 
+    'payment-failed', 'payment-success', 'tickets', 
+    'search', 'profile', 'admin'
+  ];
+
+  views.forEach(v => {
+    const el = document.getElementById('view-' + v);
+    if (el) {
+      if (v === viewName) {
+        el.style.display = 'block';
+        el.classList.add('view-fade-in');
+      } else {
+        el.style.display = 'none';
+        el.classList.remove('view-fade-in');
+      }
+    }
+  });
+
+  if (addToHistory && state.currentView !== viewName) {
+    state.navigationHistory.push(viewName);
+  }
+  state.currentView = viewName;
+
+  // Header back button visibility (hidden on main tabs)
+  const isMainTab = ['home', 'afisha', 'tickets', 'search', 'profile'].includes(viewName);
+  const backBtn = document.getElementById('headerBackBtn');
+  if (backBtn) {
+    backBtn.style.display = isMainTab ? 'none' : 'flex';
+  }
+
+  // Update Bottom Nav active state
+  document.querySelectorAll('.nav-item').forEach(btn => {
+    const nav = btn.getAttribute('data-nav');
+    btn.classList.toggle('active', nav === viewName);
+  });
+
+  // Update Desktop Nav active state
+  document.querySelectorAll('.desktop-nav-link').forEach(link => {
+    const tab = link.getAttribute('data-tab');
+    link.classList.toggle('active', tab === viewName);
+  });
+
+  // Update Header Admin button active state
+  const headerAdminBtn = document.getElementById('headerAdminBtn');
+  if (headerAdminBtn) {
+    headerAdminBtn.classList.toggle('active', viewName === 'admin');
+  }
+
+  // Scroll content area to top
+  const scroller = document.querySelector('.content-scroll');
+  if (scroller) scroller.scrollTop = 0;
+  if (document.body.classList.contains('fluid-mode')) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // Special view updates
+  if (viewName === 'search') {
+    renderSearchResults(document.getElementById('searchInput')?.value || '');
+  } else if (viewName === 'tickets') {
+    renderTickets();
+  } else if (viewName === 'admin') {
+    renderAdminPanel();
+  }
+}
+
+// Navigate Back in history
+function navigateBack() {
+  if (state.navigationHistory.length > 1) {
+    state.navigationHistory.pop();
+    const prev = state.navigationHistory[state.navigationHistory.length - 1];
+    navigateTo(prev, false);
+  } else {
+    navigateTo('home', false);
+  }
+}
+
+function getOccupiedSeatsSet(movieId, sessionDate, sessionTime) {
+  const occupied = new Set();
+  SEAT_LAYOUT.forEach((row, rIdx) => {
+    row.forEach((isFree, cIdx) => {
+      if (isFree === 0) occupied.add(`${rIdx + 1}-${cIdx + 1}`);
+    });
+  });
+
+  (state.tickets || []).forEach(t => {
+    if (t.status !== 'active') return;
+    if (t.movieId !== movieId) return;
+    const tDate = t.sessionDate || '';
+    const tTime = t.sessionTime || '';
+    if (tDate === sessionDate && tTime === sessionTime) {
+      occupied.add(`${t.row}-${t.col}`);
+    }
+  });
+  return occupied;
+}
+
+function pickInitialFreeSeat(movieId, sessionDate, sessionTime) {
+  const occupied = getOccupiedSeatsSet(movieId, sessionDate, sessionTime);
+  // Prefer a good central seat if available
+  const preferred = [
+    { row: 4, col: 3, isVip: false },
+    { row: 4, col: 4, isVip: false },
+    { row: 5, col: 6, isVip: true },
+    { row: 5, col: 8, isVip: true }
+  ];
+  for (const s of preferred) {
+    if (!occupied.has(`${s.row}-${s.col}`)) return [s];
+  }
+  for (let r = 0; r < SEAT_LAYOUT.length; r++) {
+    for (let c = 0; c < SEAT_LAYOUT[r].length; c++) {
+      const rowNum = r + 1;
+      const colNum = c + 1;
+      if (!occupied.has(`${rowNum}-${colNum}`)) {
+        return [{ row: rowNum, col: colNum, isVip: rowNum === 5 }];
+      }
+    }
+  }
+  return [];
+}
+
+// Start Booking Flow for selected movie
+function startBooking(movieId) {
+  if (MOVIES_DATA[movieId]) {
+    state.currentMovieId = movieId;
+  } else if (!MOVIES_DATA[state.currentMovieId]) {
+    const fb = getFallbackMovie();
+    if (!fb) {
+      showToast('Нет доступных фильмов для бронирования');
+      return;
+    }
+    state.currentMovieId = fb.id;
+  }
+  const movie = MOVIES_DATA[state.currentMovieId];
+  if (!movie) return;
+
+  const sessionDate = (movie.date || '').split('·')[0].trim() || state.selectedDate || '14 ноября';
+  state.currentMovieDate = sessionDate;
+
+  // Render Session pills first so state.currentMovieSession is set
+  renderBookingSessions(movie);
+
+  // Update booking screen content
+  document.getElementById('bookingMovieThumb').src = movie.thumb;
+  document.getElementById('bookingMovieTitle').textContent = movie.title;
+  document.getElementById('bookingMovieDate').textContent = `${state.currentMovieDate} · ${state.currentMovieSession}`;
+  document.getElementById('bookingMovieCinema').textContent = `${movie.cinema} (г. ${movie.city}) · ${movie.hall}`;
+  
+  const formatEl = document.getElementById('bookingMovieFormat');
+  if (formatEl) formatEl.textContent = movie.format;
+
+  // 18+ Passport Warning Banner
+  const warningEl = document.getElementById('bookingPassportWarning');
+  if (warningEl) {
+    warningEl.style.display = (movie.passportWarning || movie.age === '18+') ? 'flex' : 'none';
+  }
+
+  // Pick first free seat for this movie + date + session
+  state.selectedSeats = pickInitialFreeSeat(movie.id, state.currentMovieDate, state.currentMovieSession);
+  updateBookingSummary();
+  renderHallGrid();
+
+  navigateTo('booking');
+}
+
+// Render dynamic session buttons in booking screen
+function renderBookingSessions(movie) {
+  const container = document.getElementById('bookingSessionPills');
+  const noteEl = document.getElementById('bookingSessionModeNote');
+  if (!container) return;
+
+  const sessions = movie.sessions || ['18:00', '20:00'];
+  const isNight = Boolean(movie.isNightOnly);
+
+  if (noteEl) {
+    noteEl.textContent = 'Выберите время сеанса';
+    noteEl.style.color = 'var(--text-secondary)';
+    noteEl.style.fontWeight = '400';
+  }
+
+  state.currentMovieSession = sessions[0];
+
+  container.innerHTML = sessions.map((sess, idx) => `
+    <button type="button" class="session-time-pill ${isNight ? 'night-pill' : ''} ${idx === 0 ? 'active' : ''}" 
+      onclick="selectBookingSession('${sess}', this)">
+      ${sess}
+    </button>
+  `).join('');
+}
+
+function selectBookingSession(time, btn) {
+  state.currentMovieSession = time;
+  document.querySelectorAll('.session-time-pill').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+
+  const dateEl = document.getElementById('bookingMovieDate');
+  if (dateEl) {
+    dateEl.textContent = `${state.currentMovieDate} · ${state.currentMovieSession}`;
+  }
+
+  // Filter out any selected seats that are already booked on the newly selected session
+  const occupied = getOccupiedSeatsSet(state.currentMovieId, state.currentMovieDate, state.currentMovieSession);
+  state.selectedSeats = state.selectedSeats.filter(s => !occupied.has(`${s.row}-${s.col}`));
+  if (state.selectedSeats.length === 0) {
+    state.selectedSeats = pickInitialFreeSeat(state.currentMovieId, state.currentMovieDate, state.currentMovieSession);
+  }
+
+  updateBookingSummary();
+  renderHallGrid();
+  showToast(`Выбрано время сеанса: ${time}`);
+}
+
+// Calculate total for all selected seats
+function calculateTotalPrice() {
+  const movie = MOVIES_DATA[state.currentMovieId] || getFallbackMovie();
+  if (!movie) return 0;
+  return state.selectedSeats.reduce((sum, seat) => {
+    return sum + (seat.isVip ? movie.vipPrice : movie.price);
+  }, 0);
+}
+
+// Update Booking text and price summary
+function updateBookingSummary() {
+  const movie = MOVIES_DATA[state.currentMovieId] || getFallbackMovie();
+  if (!movie) return;
+  const count = state.selectedSeats.length;
+
+  if (count === 0) {
+    document.getElementById('bookingSeatLabel').textContent = 'Места не выбраны';
+    document.getElementById('hallHeaderSeat').textContent = 'Выберите места на схеме';
+    document.getElementById('bookingTicketPrice').textContent = '0 ₽';
+    document.getElementById('bookingTotalPrice').textContent = '0 ₽';
+    document.getElementById('bookingPayBtn').disabled = true;
+    return;
+  }
+
+  document.getElementById('bookingPayBtn').disabled = false;
+
+  // Format list of selected seats
+  const seatsDesc = state.selectedSeats.map(s => `Р${s.row}·М${s.col}${s.isVip ? ' (VIP)' : ''}`).join(', ');
+  document.getElementById('bookingSeatLabel').textContent = `${movie.hall} · ${seatsDesc}`;
+  document.getElementById('hallHeaderSeat').textContent = seatsDesc;
+
+  const total = calculateTotalPrice();
+  const noun = getNoun(count, 'билет', 'билета', 'билетов');
+  document.getElementById('bookingTicketCountLabel').textContent = `${count} ${noun}`;
+  document.getElementById('bookingTicketPrice').textContent = formatRub(total);
+  document.getElementById('bookingTotalPrice').textContent = formatRub(total);
+  document.getElementById('bookingPayBtnText').textContent = `Перейти к оплате · ${formatRub(total)}`;
+}
+
+// Render Cinema Hall Armchairs (Realistic Seats with Live Persisted Bookings)
+function renderHallGrid() {
+  const grid = document.getElementById('seatGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  const movie = MOVIES_DATA[state.currentMovieId] || getFallbackMovie();
+  if (!movie) return;
+
+  const occupied = getOccupiedSeatsSet(movie.id, state.currentMovieDate, state.currentMovieSession);
+
+  SEAT_LAYOUT.forEach((row, rowIdx) => {
+    const rowNum = rowIdx + 1;
+    const isVipRow = (rowNum === 5);
+    const rowEl = document.createElement('div');
+    rowEl.className = 'seat-row' + (isVipRow ? ' vip-row' : '');
+
+    // Left row number
+    const numLeft = document.createElement('div');
+    numLeft.className = 'seat-row-number';
+    numLeft.textContent = rowNum;
+    rowEl.appendChild(numLeft);
+
+    // Row Seats
+    const seatsWrap = document.createElement('div');
+    seatsWrap.className = 'seat-row-chairs';
+
+    row.forEach((isFree, colIdx) => {
+      const colNum = colIdx + 1;
+      const isTaken = occupied.has(`${rowNum}-${colNum}`);
+      const isSelected = !isTaken && state.selectedSeats.some(s => s.row === rowNum && s.col === colNum);
+
+      const seatBtn = document.createElement('button');
+      seatBtn.type = 'button';
+      seatBtn.className = 'seat-chair';
+      
+      let statusClass = 'free';
+      if (isTaken) {
+        statusClass = 'taken';
+      } else if (isSelected) {
+        statusClass = 'selected';
+      } else if (isVipRow) {
+        statusClass = 'vip';
+      }
+      seatBtn.classList.add(statusClass);
+
+      const seatPrice = isVipRow ? movie.vipPrice : movie.price;
+      const tooltip = isTaken 
+        ? `Ряд ${rowNum}, Место ${colNum} — Занято`
+        : `Ряд ${rowNum}, Место ${colNum}${isVipRow ? ' (VIP)' : ''} — ${formatRub(seatPrice)}`;
+      seatBtn.title = tooltip;
+
+      // Realistic Cinema Armchair SVG
+      seatBtn.innerHTML = `
+        <svg class="chair-svg" viewBox="0 0 32 30" width="30" height="28" aria-hidden="true">
+          <!-- Backrest -->
+          <path class="chair-back" d="M6 3 a3 3 0 0 1 3-3 h14 a3 3 0 0 1 3 3 v13 a2 2 0 0 1-2 2 h-16 a2 2 0 0 1-2-2 z"/>
+          <!-- Armrests -->
+          <rect class="chair-arm left" x="1" y="8" width="4" height="16" rx="2"/>
+          <rect class="chair-arm right" x="27" y="8" width="4" height="16" rx="2"/>
+          <!-- Cushion Base -->
+          <path class="chair-cushion" d="M5 14 a2 2 0 0 1 2-2 h18 a2 2 0 0 1 2 2 v10 a3 3 0 0 1-3 3 h-16 a3 3 0 0 1-3-3 z"/>
+          <!-- Seat Number / Cross -->
+          <text class="chair-num" x="16" y="22" text-anchor="middle">${isTaken ? '×' : colNum}</text>
+        </svg>
+      `;
+
+      if (!isTaken) {
+        seatBtn.onclick = () => toggleSeat(rowNum, colNum, isVipRow);
+      }
+
+      seatsWrap.appendChild(seatBtn);
+    });
+
+    rowEl.appendChild(seatsWrap);
+
+    // Right row number
+    const numRight = document.createElement('div');
+    numRight.className = 'seat-row-number';
+    numRight.textContent = rowNum;
+    rowEl.appendChild(numRight);
+
+    grid.appendChild(rowEl);
+  });
+}
+
+// Toggle Seat Selection (Multi-seat support)
+function toggleSeat(row, col, isVip) {
+  const existingIdx = state.selectedSeats.findIndex(s => s.row === row && s.col === col);
+  
+  if (existingIdx > -1) {
+    state.selectedSeats.splice(existingIdx, 1);
+  } else {
+    if (state.selectedSeats.length >= 6) {
+      showToast('Можно выбрать не более 6 билетов в одном заказе');
+      return;
+    }
+    state.selectedSeats.push({ row, col, isVip });
+  }
+
+  updateBookingSummary();
+  renderHallGrid();
+}
+
+// Proceed from Booking to Payment View (05)
+function proceedToPayment() {
+  if (state.selectedSeats.length === 0) {
+    showToast('Пожалуйста, выберите хотя бы одно место');
+    return;
+  }
+
+  const movie = MOVIES_DATA[state.currentMovieId];
+  const total = calculateTotalPrice();
+  const seatsText = state.selectedSeats.map(s => `Р${s.row}·М${s.col}${s.isVip ? ' (VIP)' : ''}`).join(', ');
+  const sessionTime = state.currentMovieSession || (movie.sessions && movie.sessions[0]) || '20:00';
+
+  document.getElementById('payMovieTitle').textContent = movie.title;
+  document.getElementById('payMovieDate').textContent = `${movie.date.split('·')[0].trim()} · ${sessionTime}`;
+  document.getElementById('payMovieCinema').textContent = `${movie.cinema} (г. ${movie.city}) · ${movie.hall}`;
+  document.getElementById('paySeatLabel').textContent = `${movie.hall} · ${seatsText}`;
+  document.getElementById('payAmount').textContent = formatRub(total);
+  document.getElementById('payCardBtnAmount').textContent = formatRub(total);
+  document.getElementById('paySbpBtnAmount').textContent = formatRub(total);
+
+  // 18+ Passport Warning Banner
+  const payWarning = document.getElementById('paymentPassportWarning');
+  if (payWarning) {
+    payWarning.style.display = (movie.passportWarning || movie.age === '18+') ? 'flex' : 'none';
+  }
+
+  // Update card mockup amount
+  document.getElementById('cardMockTotal').textContent = formatRub(total);
+
+  // Render Saved Cards
+  renderPaymentSavedCards();
+
+  // Reset payment method to card
+  switchPaymentMethod('card');
+
+  navigateTo('payment');
+}
+
+// Switch Payment Method (Card vs SBP)
+function switchPaymentMethod(method) {
+  state.activePaymentMethod = method;
+
+  const btnCard = document.getElementById('tabPayCard');
+  const btnSbp = document.getElementById('tabPaySbp');
+  const panelCard = document.getElementById('panelPayCard');
+  const panelSbp = document.getElementById('panelPaySbp');
+
+  if (method === 'card') {
+    btnCard.classList.add('active');
+    btnSbp.classList.remove('active');
+    panelCard.style.display = 'block';
+    panelSbp.style.display = 'none';
+  } else {
+    btnSbp.classList.add('active');
+    btnCard.classList.remove('active');
+    panelSbp.style.display = 'block';
+    panelCard.style.display = 'none';
+  }
+}
+
+// Credit Card Input Formatters & Live Mockup
+function onCardNumberInput(input) {
+  let val = input.value.replace(/\D/g, '').substring(0, 16);
+  let formatted = val.match(/.{1,4}/g)?.join(' ') || val;
+  input.value = formatted;
+
+  const displayEl = document.getElementById('cardMockNumber');
+  if (displayEl) displayEl.textContent = formatted || '•••• •••• •••• ••••';
+
+  // Detect card brand
+  const brandEl = document.getElementById('cardMockBrand');
+  if (brandEl) {
+    if (val.startsWith('2')) {
+      brandEl.textContent = 'МИР';
+    } else if (val.startsWith('4')) {
+      brandEl.textContent = 'VISA';
+    } else if (val.startsWith('5')) {
+      brandEl.textContent = 'MC';
+    } else {
+      brandEl.textContent = 'МИР';
+    }
+  }
+}
+
+function onCardExpiryInput(input) {
+  let val = input.value.replace(/\D/g, '').substring(0, 4);
+  if (val.length >= 2) {
+    val = val.substring(0, 2) + '/' + val.substring(2);
+  }
+  input.value = val;
+
+  const displayEl = document.getElementById('cardMockExpiry');
+  if (displayEl) displayEl.textContent = val || '••/••';
+}
+
+function onCardCvcInput(input) {
+  input.value = input.value.replace(/\D/g, '').substring(0, 3);
+}
+
+function onCardHolderInput(input) {
+  const err = document.getElementById('cardHolderErrorMsg');
+  const hasCyrillic = /[а-яА-ЯёЁ]/.test(input.value);
+
+  if (hasCyrillic) {
+    if (err) err.classList.add('visible');
+    input.classList.add('form-input-error');
+    input.value = input.value.replace(/[а-яА-ЯёЁ]/g, '');
+  } else {
+    if (err) err.classList.remove('visible');
+    input.classList.remove('form-input-error');
+  }
+
+  let val = input.value.replace(/[^a-zA-Z\s]/g, '').toUpperCase().substring(0, 24);
+  input.value = val;
+
+  const displayEl = document.getElementById('cardMockHolder');
+  if (displayEl) displayEl.textContent = val || 'CARD HOLDER';
+}
+
+// Submit Card Payment
+function submitCardPayment() {
+  const cardNum = document.getElementById('cardInputNumber').value.replace(/\s/g, '');
+  if (cardNum.length < 16) {
+    showToast('Введите корректный 16-значный номер карты');
+    return;
+  }
+
+  const exp = document.getElementById('cardInputExpiry').value;
+  if (exp.length < 5) {
+    showToast('Введите срок действия карты (ММ/ГГ)');
+    return;
+  }
+
+  const cvc = document.getElementById('cardInputCvc').value.replace(/\D/g, '');
+  if (!/^\d{3}$/.test(cvc)) {
+    showToast('Введите 3 цифры CVC/CVV кода');
+    return;
+  }
+
+  const holder = document.getElementById('cardInputHolder').value.trim();
+  const errHolder = document.getElementById('cardHolderErrorMsg');
+  if (!holder || /[а-яА-ЯёЁ]/.test(holder) || !/^[A-Z\s]+$/.test(holder)) {
+    if (errHolder) errHolder.classList.add('visible');
+    showToast('Имя на карте должно быть строго латиницей (A-Z)');
+    return;
+  } else if (errHolder) {
+    errHolder.classList.remove('visible');
+  }
+
+  // Optionally save card to profile if checked
+  const saveCheck = document.getElementById('saveCardCheckbox');
+  if (saveCheck && saveCheck.checked && state.isLoggedIn) {
+    if (!state.user.cards) state.user.cards = [];
+    const exists = state.user.cards.some(c => c.number.replace(/\s/g, '') === cardNum);
+    if (!exists) {
+      let brand = 'mir';
+      if (cardNum.startsWith('4')) brand = 'visa';
+      else if (cardNum.startsWith('5')) brand = 'mastercard';
+
+      state.user.cards.push({
+        id: 'card_' + Date.now(),
+        number: document.getElementById('cardInputNumber').value,
+        holder: holder,
+        expiry: exp,
+        brand: brand,
+        isDefault: state.user.cards.length === 0
+      });
+      syncCurrentUserToStorage(state.user);
+    }
+  }
+
+  if (state.isProcessingPayment) return;
+  if (!state.selectedSeats || state.selectedSeats.length === 0) {
+    showToast('Выберите места перед оплатой');
+    navigateTo('booking');
+    return;
+  }
+
+  state.isProcessingPayment = true;
+  const btn = document.getElementById('btnSubmitCard');
+  const originalText = btn.innerHTML;
+  btn.innerHTML = '<span class="spinner-dot"></span> Обработка платежа...';
+  btn.disabled = true;
+
+  setTimeout(() => {
+    btn.innerHTML = originalText;
+    btn.disabled = false;
+    state.isProcessingPayment = false;
+    confirmPaymentSuccess('Банковская карта');
+  }, 1200);
+}
+
+// Submit SBP Payment
+function submitSbpPayment() {
+  if (state.isProcessingPayment) return;
+  if (!state.selectedSeats || state.selectedSeats.length === 0) {
+    showToast('Выберите места перед оплатой');
+    navigateTo('booking');
+    return;
+  }
+
+  state.isProcessingPayment = true;
+  const btn = document.getElementById('btnSubmitSbp');
+  const originalText = btn.innerHTML;
+  btn.innerHTML = '<span class="spinner-dot"></span> Открытие банка...';
+  btn.disabled = true;
+
+  setTimeout(() => {
+    btn.innerHTML = originalText;
+    btn.disabled = false;
+    state.isProcessingPayment = false;
+    confirmPaymentSuccess('СБП (Банковский перевод)');
+  }, 1000);
+}
+
+// Open Dedicated Payment QR Modal
+function openPaymentQrModal() {
+  if (!state.selectedSeats || state.selectedSeats.length === 0) {
+    showToast('Выберите места перед оплатой');
+    navigateTo('booking');
+    return;
+  }
+
+  const modal = document.getElementById('paymentQrModal');
+  if (!modal) return;
+
+  const movie = MOVIES_DATA[state.currentMovieId];
+  const total = calculateTotalPrice();
+
+  document.getElementById('qrModalAmount').textContent = formatRub(total);
+  document.getElementById('qrModalMovieDesc').textContent = `${movie.title} (${movie.hall})`;
+
+  startQrCountdown();
+  modal.classList.add('open');
+}
+
+function startQrCountdown() {
+  clearInterval(state.qrTimerInterval);
+  state.qrTimerSeconds = 14 * 60 + 59;
+
+  const timerEl = document.getElementById('qrModalCountdown');
+  
+  function updateTimer() {
+    const min = Math.floor(state.qrTimerSeconds / 60);
+    const sec = state.qrTimerSeconds % 60;
+    timerEl.textContent = `${min.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
+    
+    if (state.qrTimerSeconds <= 0) {
+      clearInterval(state.qrTimerInterval);
+      showToast('Время действия QR-кода истекло');
+    }
+    state.qrTimerSeconds--;
+  }
+
+  updateTimer();
+  state.qrTimerInterval = setInterval(updateTimer, 1000);
+}
+
+// Confirm Payment Success (06) — Creates an individual ticket for EACH selected seat (duplicate-safe)
+function confirmPaymentSuccess(paymentMethodName = 'СБП') {
+  if (state.isProcessingPayment) return;
+  closeModal('paymentQrModal');
+  clearInterval(state.qrTimerInterval);
+
+  if (!state.selectedSeats || state.selectedSeats.length === 0) {
+    showToast('Заказ уже оформлен или места не выбраны');
+    return;
+  }
+
+  const movie = MOVIES_DATA[state.currentMovieId];
+  if (!movie) {
+    showToast('Фильм не найден');
+    return;
+  }
+
+  const sessionDate = state.currentMovieDate || (movie.date || '').split('·')[0].trim() || '14 ноября';
+  const sessionTime = state.currentMovieSession || (movie.sessions && movie.sessions[0]) || '20:00';
+
+  // Final race/double-book check against persisted occupied seats
+  const occupied = getOccupiedSeatsSet(movie.id, sessionDate, sessionTime);
+  const conflict = state.selectedSeats.find(s => occupied.has(`${s.row}-${s.col}`));
+  if (conflict) {
+    showToast(`Место Р${conflict.row}·М${conflict.col} уже занято. Выберите другое место`);
+    state.selectedSeats = state.selectedSeats.filter(s => !occupied.has(`${s.row}-${s.col}`));
+    renderHallGrid();
+    updateBookingSummary();
+    navigateTo('booking');
+    return;
+  }
+
+  state.isProcessingPayment = true;
+  const purchasedSeats = state.selectedSeats.slice();
+  const seatCount = purchasedSeats.length;
+  const total = calculateTotalPrice();
+  const seatsText = purchasedSeats.map(s => `Р${s.row}·М${s.col}${s.isVip ? ' (VIP)' : ''}`).join(', ');
+
+  // Update success view with the exact chosen session date & time
+  document.getElementById('successMovieThumb').src = movie.thumb;
+  document.getElementById('successMovieTitle').textContent = movie.title;
+  document.getElementById('successMovieDate').textContent = `${sessionDate} · ${sessionTime}`;
+  document.getElementById('successMovieCinema').textContent = `${movie.cinema} (г. ${movie.city}) · ${movie.hall}`;
+  document.getElementById('successSeatLabel').textContent = `${movie.hall} · ${seatsText}`;
+  document.getElementById('successTicketCount').textContent = `${seatCount} ${getNoun(seatCount, 'билет', 'билета', 'билетов')}`;
+  document.getElementById('successTicketPrice').textContent = formatRub(total);
+  document.getElementById('successTotalPrice').textContent = formatRub(total);
+  document.getElementById('successPaymentMethod').textContent = `Оплачено через: ${paymentMethodName}`;
+
+  const successWarning = document.getElementById('successPassportWarning');
+  if (successWarning) {
+    successWarning.style.display = (movie.passportWarning || movie.age === '18+') ? 'flex' : 'none';
+  }
+
+  // Format current timestamp for purchase record
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  const purchasedAtLabel = `Сегодня, ${hh}:${mm}`;
+
+  const ownerUsername = (state.isLoggedIn && state.user) ? state.user.username : '__guest__';
+  const ownerName = (state.isLoggedIn && state.user) ? (state.user.name || state.user.username) : 'Гость';
+
+  // Generate guaranteed-unique base code
+  let baseBarcode = String(Date.now()).slice(-6);
+  while (state.tickets.some(t => t.id.startsWith(`ZK-${baseBarcode}-`))) {
+    baseBarcode = String(Math.floor(100000 + Math.random() * 900000));
+  }
+
+  purchasedSeats.forEach((seat, idx) => {
+    const seatPrice = seat.isVip ? movie.vipPrice : movie.price;
+    state.tickets.push({
+      id: `ZK-${baseBarcode}-${idx + 1}`,
+      ownerUsername,
+      ownerName,
+      movieId: movie.id,
+      movieTitle: movie.title,
+      movieThumb: movie.thumb,
+      movieCinema: movie.cinema,
+      movieCity: movie.city,
+      movieHall: movie.hall,
+      movieFormat: movie.format,
+      movieAge: movie.age,
+      passportWarning: Boolean(movie.passportWarning || movie.age === '18+'),
+      sessionDate,
+      sessionTime,
+      row: seat.row,
+      col: seat.col,
+      isVip: seat.isVip,
+      price: seatPrice,
+      status: 'active',
+      purchasedAt: purchasedAtLabel,
+      refundRequestedAt: null,
+      refundAmount: seatPrice
+    });
+  });
+
+  // Persist tickets and immediately clear selectedSeats so Back/double-click cannot duplicate!
+  saveTicketsDatabase(state.tickets);
+  state.selectedSeats = [];
+  state.isProcessingPayment = false;
+
+  state.activeTicketsTab = 'active';
+  renderHallGrid();
+  updateBookingSummary();
+  renderTickets();
+  updateUserProfileUI();
+  if (isCurrentUserAdmin()) {
+    renderAdminPanel();
+  }
+
+  navigateTo('payment-success');
+  showToast(`Успешно оплачено ${seatCount} ${getNoun(seatCount, 'билет', 'билета', 'билетов')}! Билеты сохранены в аккаунте.`);
+}
+
+// ==================== TICKETS RENDERING & SEPARATION ====================
+// Handles:
+// 1) Guest state: If not logged in, tickets are hidden and email receipt note is shown
+// 2) Active vs Cancelled sub-tabs
+// 3) Multi-ticket rendering: each seat gets its own separate ticket card
+
+function switchTicketsTab(tab) {
+  state.activeTicketsTab = tab;
+  document.getElementById('tabTicketsActive').classList.toggle('active', tab === 'active');
+  document.getElementById('tabTicketsCancelled').classList.toggle('active', tab === 'cancelled');
+  renderTickets();
+}
+
+function renderTickets() {
+  const container = document.getElementById('ticketsContainer');
+  const guestLockedBox = document.getElementById('ticketsGuestLocked');
+  const tabsNav = document.getElementById('ticketsTabsNav');
+  const accountBadge = document.getElementById('ticketsAccountBadge');
+  if (!container) return;
+
+  // 1. Guest Mode Check: if user is not logged in, hide tickets and show guest lock screen
+  if (!state.isLoggedIn) {
+    if (tabsNav) tabsNav.style.display = 'none';
+    if (guestLockedBox) guestLockedBox.style.display = 'block';
+    if (accountBadge) {
+      accountBadge.innerHTML = `
+        <div class="account-badge-title">Гостевой режим</div>
+        <div class="account-badge-sub">Войдите в аккаунт, чтобы управлять билетами</div>
+      `;
+    }
+    container.innerHTML = '';
+    return;
+  }
+
+  // Logged-in mode
+  if (guestLockedBox) guestLockedBox.style.display = 'none';
+  if (tabsNav) tabsNav.style.display = 'flex';
+  if (accountBadge) {
+    accountBadge.innerHTML = `
+      <div class="account-badge-title">Вход выполнен: ${state.user.name}</div>
+      <div class="account-badge-sub">${state.user.phone} · ${state.user.email}</div>
+    `;
+  }
+
+  const userTickets = getCurrentUserTickets();
+  const activeTickets = userTickets.filter(t => t.status === 'active').slice().reverse();
+  const cancelledTickets = userTickets.filter(t => t.status === 'cancelled').slice().reverse();
+
+  // Update badge counters on tabs
+  const badgeActive = document.getElementById('badgeTicketsActive');
+  const badgeCancelled = document.getElementById('badgeTicketsCancelled');
+  if (badgeActive) badgeActive.textContent = activeTickets.length;
+  if (badgeCancelled) badgeCancelled.textContent = cancelledTickets.length;
+
+  container.innerHTML = '';
+
+  // 2. ACTIVE TICKETS TAB
+  if (state.activeTicketsTab === 'active') {
+    if (activeTickets.length === 0) {
+      container.innerHTML = `
+        <div class="tickets-empty-box">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="2" cy="12" r="2" fill="currentColor"/><circle cx="22" cy="12" r="2" fill="currentColor"/><line x1="9" y1="6" x2="9" y2="18" stroke-dasharray="2 2"/></svg>
+          </div>
+          <h3>Нет активных билетов</h3>
+          <p>Вы пока не приобрели билеты или все билеты были отменены.</p>
+          <button class="btn-primary" onclick="navigateTo('afisha')" style="margin-top: 12px; height: 46px;">
+            Выбрать фильм в афише
+          </button>
+        </div>
+      `;
+      return;
+    }
+
+    // Render EACH ticket individually using its persisted snapshot (never mutates/swaps)
+    activeTickets.forEach((t, idx) => {
+      const info = getTicketMovieInfo(t);
+      const is18Plus = info.passportWarning;
+      const ticketCard = document.createElement('div');
+      ticketCard.className = 'ticket-voucher';
+      ticketCard.innerHTML = `
+        <div class="voucher-notch left"></div>
+        <div class="voucher-notch right"></div>
+
+        <div class="voucher-header">
+          <div class="voucher-status">
+            <span class="status-pulse-dot"></span>
+            <span>Билет ${idx + 1} из ${activeTickets.length} · Готов к показу</span>
+          </div>
+          <span class="voucher-format">${escapeHtml(info.format)}</span>
+        </div>
+
+        <div class="voucher-body">
+          <div class="event-thumb">
+            <img src="${info.thumb}" alt="${escapeHtml(info.title)}">
+          </div>
+          <div class="event-card-info">
+            <span class="event-date">${escapeHtml(info.dateLabel)}</span>
+            <h3 class="event-name">${escapeHtml(info.title)}</h3>
+            <span class="event-cinema">${escapeHtml(info.cinema)} (г. ${escapeHtml(info.city)}) · ${escapeHtml(info.hall)}</span>
+            <div class="order-seat-info" style="color: #f59e0b; font-weight: 700;">
+              Ряд ${t.row} · Место ${t.col} ${t.isVip ? '<span class="vip-seat-pill">VIP</span>' : ''}
+            </div>
+            ${is18Plus ? '<div style="font-size: 11px; font-weight: 700; color: #ef4444; margin-top: 4px;">18+ · При входе потребуется оригинал паспорта РФ</div>' : ''}
+          </div>
+        </div>
+
+        <div class="voucher-divider"></div>
+
+        <div class="voucher-footer">
+          <div class="barcode-graphic" onclick="copyTicketCode('${t.id}')" title="Нажмите, чтобы скопировать номер">
+            <div class="barcode-lines"></div>
+            <span class="barcode-num">${t.id}</span>
+          </div>
+          <div style="font-size: 15px; font-weight: 800; color: var(--text-primary);">${formatRub(t.price)}</div>
+        </div>
+
+        <div class="voucher-actions">
+          <button class="btn-primary" style="height: 48px;" onclick="openQrModalForTicket('${t.id}')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>Показать QR контролеру</span>
+          </button>
+          <button class="btn-secondary" style="height: 44px; font-size: 13px;" onclick="openCancelModalForTicket('${t.id}')">
+            Отменить этот билет (возврат)
+          </button>
+        </div>
+      `;
+      container.appendChild(ticketCard);
+    });
+
+    // Add email copy reminder at the bottom of active tickets
+    const emailBanner = document.createElement('div');
+    emailBanner.className = 'tickets-email-bottom-note';
+    emailBanner.innerHTML = `
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+      <span>Электронные билеты также отправлены на <strong>${escapeHtml(state.user.email)}</strong>. Вы можете открыть их прямо из почты без входа в приложение.</span>
+    `;
+    container.appendChild(emailBanner);
+
+  } else {
+    // 3. CANCELLED / REFUNDED TICKETS TAB
+    if (cancelledTickets.length === 0) {
+      container.innerHTML = `
+        <div class="tickets-empty-box">
+          <div class="empty-icon">↺</div>
+          <h3>Нет отменённых билетов</h3>
+          <p>В этом разделе будут храниться возвращённые билеты и статусы выплат.</p>
+        </div>
+      `;
+      return;
+    }
+
+    cancelledTickets.forEach((t) => {
+      const info = getTicketMovieInfo(t);
+      const cancelledCard = document.createElement('div');
+      cancelledCard.className = 'order-summary-card cancelled-ticket-item';
+      cancelledCard.innerHTML = `
+        <div class="order-movie-row">
+          <div class="event-thumb">
+            <img src="${info.thumb}" alt="${escapeHtml(info.title)}">
+          </div>
+          <div class="event-card-info">
+            <span class="event-date">${escapeHtml(info.dateLabel)}</span>
+            <h3 class="event-name">${escapeHtml(info.title)}</h3>
+            <span class="event-cinema">${escapeHtml(info.cinema)} · ${escapeHtml(info.hall)}</span>
+            <div style="font-size: 13px; color: var(--text-secondary); margin-top: 2px;">
+              Ряд ${t.row} · Место ${t.col} ${t.isVip ? '(VIP)' : ''} · Код ${t.id}
+            </div>
+          </div>
+        </div>
+        <div class="order-divider"></div>
+        <div style="font-size: 14px; font-weight: 700; color: #ef4444;">Билет отменён · QR-код аннулирован</div>
+        <div class="alert-box warning" style="margin-top: 4px; padding: 10px 12px;">
+          <div class="alert-icon">↺</div>
+          <div class="alert-content">
+            <div class="alert-title">Возврат ${formatRub(t.refundAmount)} запрошен в банк</div>
+            <p class="alert-desc">Сумма вернётся на карту или счёт СБП в течение 1–3 рабочих дней.</p>
+          </div>
+        </div>
+      `;
+      container.appendChild(cancelledCard);
+    });
+  }
+}
+
+// Open Specific Ticket QR Modal
+function openQrModalForTicket(ticketId) {
+  const ticket = state.tickets.find(t => t.id === ticketId);
+  if (!ticket) return;
+
+  const info = getTicketMovieInfo(ticket);
+  document.getElementById('modalQrMovieTitle').textContent = info.title;
+  document.getElementById('modalQrDateCinema').textContent = `${info.dateLabel} · ${info.cinema} (г. ${info.city})`;
+  document.getElementById('modalQrSeat').textContent = `${info.hall} · Ряд ${ticket.row} · Место ${ticket.col} ${ticket.isVip ? '(VIP)' : ''}`;
+  document.getElementById('modalQrBarcodeLabel').textContent = `Билет: ${ticket.id}`;
+
+  const qrWarning = document.getElementById('qrPassportWarning');
+  if (qrWarning) {
+    qrWarning.style.display = info.passportWarning ? 'flex' : 'none';
+  }
+
+  const modal = document.getElementById('qrModal');
+  if (modal) modal.classList.add('open');
+}
+
+// Open Cancel Modal for Specific Ticket
+function openCancelModalForTicket(ticketId) {
+  state.pendingCancelTicketId = ticketId;
+  const ticket = state.tickets.find(t => t.id === ticketId);
+  if (!ticket) return;
+
+  const info = getTicketMovieInfo(ticket);
+  document.getElementById('cancelModalMovieDesc').textContent = `«${info.title}» (${info.dateLabel}), Ряд ${ticket.row}, Место ${ticket.col}`;
+  document.getElementById('cancelModalRefundAmount').textContent = formatRub(ticket.price);
+
+  const modal = document.getElementById('cancelModal');
+  if (modal) modal.classList.add('open');
+}
+
+// Confirm Ticket Cancellation (persists & frees seat in hall!)
+function confirmTicketCancellation() {
+  closeModal('cancelModal');
+  const ticketId = state.pendingCancelTicketId;
+  const ticket = state.tickets.find(t => t.id === ticketId);
+
+  if (ticket && ticket.status === 'active') {
+    ticket.status = 'cancelled';
+    ticket.refundRequestedAt = 'Сегодня';
+    saveTicketsDatabase(state.tickets);
+    renderTickets();
+    renderHallGrid();
+    updateUserProfileUI();
+    if (isCurrentUserAdmin()) {
+      renderAdminPanel();
+    }
+    showToast(`Билет на Место ${ticket.col} отменён, место освобождено. Возврат ${formatRub(ticket.price)} отправлен в банк.`);
+  }
+  state.pendingCancelTicketId = null;
+}
+
+// Copy ticket code
+function copyTicketCode(code) {
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(code).then(() => {
+      showToast(`Номер билета ${code} скопирован!`);
+    });
+  } else {
+    showToast(`Номер билета: ${code}`);
+  }
+}
+
+// Movie Detail & Working Trailer Modal
+function openMovieDetail(movieId) {
+  const movie = MOVIES_DATA[movieId];
+  if (!movie) return;
+
+  state.currentMovieId = movieId;
+
+  document.getElementById('detailMoviePoster').src = movie.poster;
+  document.getElementById('detailMovieTitle').textContent = movie.title;
+  document.getElementById('detailMovieRating').textContent = `★ ${movie.rating}`;
+  document.getElementById('detailMovieAge').textContent = movie.age;
+  document.getElementById('detailMovieFormat').textContent = movie.format;
+  document.getElementById('detailMovieDuration').textContent = movie.duration;
+  document.getElementById('detailMovieGenre').textContent = movie.genre;
+  document.getElementById('detailMovieDesc').textContent = movie.description;
+  document.getElementById('detailMovieDirector').textContent = movie.director;
+  document.getElementById('detailMovieCast').textContent = movie.cast;
+  document.getElementById('detailMovieDateCinema').textContent = `${movie.date} · ${movie.cinema} (г. ${movie.city})`;
+  document.getElementById('detailMoviePriceBtn').textContent = `Выбрать места · от ${formatRub(movie.price)}`;
+
+  // 18+ Passport Warning Banner
+  const detailWarning = document.getElementById('detailPassportWarning');
+  if (detailWarning) {
+    detailWarning.style.display = (movie.passportWarning || movie.age === '18+') ? 'flex' : 'none';
+  }
+
+  // Direct watch on RUTUBE button
+  const rutubeBtn = document.getElementById('btnWatchOnRutube') || document.getElementById('btnWatchOnYoutube');
+  if (rutubeBtn) {
+    rutubeBtn.href = movie.trailerWatchUrl;
+  }
+
+  // Populate stills gallery
+  const gallery = document.getElementById('detailMovieStillsReel');
+  if (gallery) {
+    gallery.innerHTML = movie.stills.map(s => `
+      <div class="still-thumb" onclick="openStillPreview('${s}')">
+        <img src="${s}" alt="Кадр из фильма">
+      </div>
+    `).join('');
+  }
+
+  // Reset trailer player state
+  stopMovieTrailer();
+
+  const modal = document.getElementById('movieDetailModal');
+  if (modal) modal.classList.add('open');
+}
+
+// Play embedded RUTUBE Trailer inside modal
+function playMovieTrailer() {
+  const movie = MOVIES_DATA[state.currentMovieId];
+  if (!movie) return;
+
+  if (!movie.trailerEmbedUrl) {
+    showToast('Встроенный трейлер не указан. Нажмите «Смотреть трейлер на RUTUBE» ниже');
+    return;
+  }
+
+  const playerBox = document.getElementById('detailTrailerVideoWrap');
+  const overlay = document.getElementById('detailTrailerPosterWrap');
+
+  if (playerBox && overlay) {
+    overlay.style.display = 'none';
+    playerBox.style.display = 'block';
+    playerBox.innerHTML = `
+      <iframe class="trailer-iframe" 
+        src="${movie.trailerEmbedUrl}?autoplay=1" 
+        title="Трейлер ${escapeHtml(movie.title)}" 
+        frameborder="0" 
+        allow="clipboard-write; autoplay; fullscreen" 
+        webkitAllowFullScreen mozallowfullscreen allowfullscreen></iframe>
+    `;
+  }
+}
+
+// Stop trailer on modal close
+function stopMovieTrailer() {
+  const playerBox = document.getElementById('detailTrailerVideoWrap');
+  const overlay = document.getElementById('detailTrailerPosterWrap');
+  if (playerBox) {
+    playerBox.innerHTML = '';
+    playerBox.style.display = 'none';
+  }
+  if (overlay) {
+    overlay.style.display = 'block';
+  }
+}
+
+function openStillPreview(src) {
+  stopMovieTrailer();
+  const posterEl = document.getElementById('detailMoviePoster');
+  if (posterEl && src) {
+    posterEl.src = src;
+  }
+}
+
+function proceedFromDetailToBooking() {
+  closeModal('movieDetailModal');
+  startBooking(state.currentMovieId);
+}
+
+// Close Modal helper
+function closeModal(modalId) {
+  const modal = document.getElementById(modalId);
+  if (modal) modal.classList.remove('open');
+  if (modalId === 'paymentQrModal') {
+    clearInterval(state.qrTimerInterval);
+  }
+  if (modalId === 'movieDetailModal') {
+    stopMovieTrailer();
+  }
+}
+
+function closeModalOnOverlay(e, modalId) {
+  if (e.target.id === modalId) {
+    closeModal(modalId);
+  }
+}
+
+// Category & Date Filters
+function filterCategory(cat, btn) {
+  state.activeFilter = cat;
+  document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderHomeMovies();
+  renderFeaturedHero();
+}
+
+function selectDatePill(dateStr, btn) {
+  state.selectedDate = dateStr;
+  document.querySelectorAll('.date-pill').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  showToast(`Выбрана дата: ${dateStr}`);
+}
+
+function selectFormatPill(formatStr, btn) {
+  state.activeFormat = formatStr;
+  document.querySelectorAll('.format-pill').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  showToast(`Формат показа: ${formatStr}`);
+  renderAfishaMovies();
+}
+
+// ==================== DRAG-TO-SCROLL (SWIPE) IMPLEMENTATION ====================
+// Enables mouse drag / touch swipe on date bar and categories bar
+function enableDragScroll(selector) {
+  document.querySelectorAll(selector).forEach(slider => {
+    let isDown = false;
+    let startX;
+    let scrollLeft;
+    let hasMoved = false;
+
+    slider.addEventListener('mousedown', (e) => {
+      isDown = true;
+      hasMoved = false;
+      slider.classList.add('is-dragging');
+      startX = e.pageX - slider.offsetLeft;
+      scrollLeft = slider.scrollLeft;
+    });
+
+    slider.addEventListener('mouseleave', () => {
+      isDown = false;
+      slider.classList.remove('is-dragging');
+    });
+
+    slider.addEventListener('mouseup', () => {
+      isDown = false;
+      slider.classList.remove('is-dragging');
+    });
+
+    slider.addEventListener('mousemove', (e) => {
+      if (!isDown) return;
+      e.preventDefault();
+      const x = e.pageX - slider.offsetLeft;
+      const walk = (x - startX) * 1.5;
+      if (Math.abs(walk) > 4) {
+        hasMoved = true;
+      }
+      slider.scrollLeft = scrollLeft - walk;
+    });
+
+    slider.addEventListener('click', (e) => {
+      if (hasMoved) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    }, true);
+  });
+}
+
+// Search Logic
+function onSearchInput(query) {
+  const clearBtn = document.getElementById('searchClearBtn');
+  if (clearBtn) clearBtn.style.display = query.length > 0 ? 'flex' : 'none';
+  renderSearchResults(query);
+}
+
+function clearSearch() {
+  const input = document.getElementById('searchInput');
+  if (input) {
+    input.value = '';
+    onSearchInput('');
+    input.focus();
+  }
+}
+
+function applySearchTag(tag) {
+  const input = document.getElementById('searchInput');
+  if (input) {
+    input.value = tag;
+    onSearchInput(tag);
+  }
+}
+
+function renderSearchResults(query) {
+  const q = query.trim().toLowerCase();
+  const list = document.getElementById('searchResultsList');
+  const countLabel = document.getElementById('searchResultCount');
+  if (!list) return;
+
+  const allMovies = Object.values(MOVIES_DATA);
+  const filtered = allMovies.filter(m => {
+    if (!q) return true;
+    if (q === 'кино') return true;
+    if (q === 'русское') return m.title.includes('Колобок') || m.title.includes('Кузя');
+    if (q === 'на выходных') return m.date.includes('15') || m.date.includes('16');
+    return (
+      m.title.toLowerCase().includes(q) ||
+      m.cinema.toLowerCase().includes(q) ||
+      m.genre.toLowerCase().includes(q) ||
+      m.cast.toLowerCase().includes(q)
+    );
+  });
+
+  countLabel.textContent = `Найдено ${filtered.length} ${getNoun(filtered.length, 'событие', 'события', 'событий')}`;
+
+  if (filtered.length === 0) {
+    list.innerHTML = `
+      <div style="padding: 30px 20px; text-align: center; color: var(--text-secondary);">
+        По запросу «${escapeHtml(query)}» ничего не найдено.<br>
+        Попробуйте изменить запрос или категорию.
+      </div>
+    `;
+    return;
+  }
+
+  list.innerHTML = filtered.map(m => `
+    <div class="event-card" onclick="openMovieDetail('${m.id}')">
+      <div class="event-thumb">
+        <img src="${m.thumb}" alt="${escapeHtml(m.title)}">
+        <span class="thumb-badge">${m.age}</span>
+      </div>
+      <div class="event-card-info">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span class="event-date">${m.date}</span>
+          <span class="rating-pill">★ ${m.rating}</span>
+        </div>
+        <h3 class="event-name">${escapeHtml(m.title)}</h3>
+        <span class="event-cinema">${escapeHtml(m.cinema)} (г. ${m.city}) · ${m.format}</span>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
+          <span class="event-price">от ${formatRub(m.price)}</span>
+          <button class="card-action-mini-btn" onclick="event.stopPropagation(); startBooking('${m.id}')">Билеты</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// Russian pluralization helper
+function getNoun(number, one, two, five) {
+  let n = Math.abs(number);
+  n %= 100;
+  if (n >= 5 && n <= 20) return five;
+  n %= 10;
+  if (n === 1) return one;
+  if (n >= 2 && n <= 4) return two;
+  return five;
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// City Selector (with Vladimir as default!)
+function toggleCityDropdown(e) {
+  e.stopPropagation();
+  const dropdown = document.getElementById('cityDropdown');
+  dropdown.classList.toggle('open');
+}
+
+function selectCity(city) {
+  state.selectedCity = city;
+  document.getElementById('currentCityLabel').textContent = city;
+  document.querySelectorAll('.city-option').forEach(opt => {
+    opt.classList.toggle('active', opt.textContent.trim() === city);
+  });
+  document.getElementById('cityDropdown').classList.remove('open');
+  showToast(`Регион выбран: ${city}`);
+}
+
+// Close dropdown on outside click
+document.addEventListener('click', (e) => {
+  const dropdown = document.getElementById('cityDropdown');
+  if (dropdown && !e.target.closest('.city-selector-wrap')) {
+    dropdown.classList.remove('open');
+  }
+});
+
+// ==================== AUTH, LOGIN & REGISTRATION (WITH LATIN VALIDATION & 000 000 CODE) ====================
+function openAuthModal(initialTab = 'login') {
+  const modal = document.getElementById('authModal');
+  if (modal) {
+    switchAuthTab(initialTab);
+    modal.classList.add('open');
+  }
+}
+
+function switchAuthTab(tab) {
+  const loginTabBtn = document.getElementById('authTabBtnLogin');
+  const registerTabBtn = document.getElementById('authTabBtnRegister');
+  const loginForm = document.getElementById('authFormLogin');
+  const registerForm = document.getElementById('authFormRegister');
+
+  if (tab === 'register') {
+    loginTabBtn.classList.remove('active');
+    registerTabBtn.classList.add('active');
+    loginForm.style.display = 'none';
+    registerForm.style.display = 'block';
+  } else {
+    loginTabBtn.classList.add('active');
+    registerTabBtn.classList.remove('active');
+    loginForm.style.display = 'block';
+    registerForm.style.display = 'none';
+  }
+}
+
+function switchRegisterMethod(method) {
+  const btnPhone = document.getElementById('regMethodPhoneBtn');
+  const btnEmail = document.getElementById('regMethodEmailBtn');
+
+  if (method === 'email') {
+    if (btnEmail) btnEmail.classList.add('active');
+    if (btnPhone) btnPhone.classList.remove('active');
+    document.getElementById('regEmailInput')?.focus();
+  } else {
+    if (btnPhone) btnPhone.classList.add('active');
+    if (btnEmail) btnEmail.classList.remove('active');
+    document.getElementById('regPhoneInput')?.focus();
+  }
+}
+
+function handleLoginSubmit() {
+  const val = document.getElementById('loginInput').value.trim();
+  const pwd = document.getElementById('passwordInput').value;
+  const err = document.getElementById('loginErrorMsg');
+
+  if (!val) {
+    if (err) {
+      err.textContent = 'Введите логин, телефон или email';
+      err.classList.add('visible');
+    }
+    showToast('Введите логин, телефон или email');
+    return;
+  }
+
+  if (!pwd || pwd.length < 6) {
+    if (err) {
+      err.textContent = 'Пароль должен содержать минимум 6 знаков';
+      err.classList.add('visible');
+    }
+    showToast('Пароль должен содержать не менее 6 знаков');
+    return;
+  }
+
+  const user = findUserByCredentials(val);
+  if (!user || user.password !== pwd) {
+    if (err) {
+      err.textContent = 'Неверный логин или пароль';
+      err.classList.add('visible');
+    }
+    showToast('Неверный логин или пароль');
+    return;
+  }
+
+  if (err) err.classList.remove('visible');
+  closeModal('authModal');
+  state.isLoggedIn = true;
+  state.user = user;
+  try {
+    localStorage.setItem('zkino_current_user', JSON.stringify(user));
+  } catch (e) {}
+
+  updateUserProfileUI();
+  renderTickets();
+  renderPaymentSavedCards();
+  showToast(`Вход выполнен! Рады видеть вас, ${user.name || user.username}`);
+}
+
+// Input validation for Registration (strictly Latin username and name)
+function onRegUsernameInput(input) {
+  const err = document.getElementById('regUsernameErrorMsg');
+  const hasCyrillic = /[а-яА-ЯёЁ]/.test(input.value);
+  if (hasCyrillic) {
+    if (err) err.classList.add('visible');
+    input.classList.add('form-input-error');
+    input.value = input.value.replace(/[а-яА-ЯёЁ]/g, '');
+  } else {
+    if (err) err.classList.remove('visible');
+    input.classList.remove('form-input-error');
+  }
+  input.value = input.value.replace(/[^a-zA-Z0-9_]/g, '').substring(0, 20);
+}
+
+function onRegNameInput(input) {
+  const err = document.getElementById('regNameErrorMsg');
+  const hasCyrillic = /[а-яА-ЯёЁ]/.test(input.value);
+  if (hasCyrillic) {
+    if (err) err.classList.add('visible');
+    input.classList.add('form-input-error');
+    input.value = input.value.replace(/[а-яА-ЯёЁ]/g, '');
+  } else {
+    if (err) err.classList.remove('visible');
+    input.classList.remove('form-input-error');
+  }
+}
+
+function onRegPasswordInput(input) {
+  const err = document.getElementById('regPasswordErrorMsg');
+  if (input.value.length > 0 && input.value.length < 6) {
+    if (err) err.classList.add('visible');
+    input.classList.add('form-input-error');
+  } else {
+    if (err) err.classList.remove('visible');
+    input.classList.remove('form-input-error');
+  }
+}
+
+// Format verification code as 000 000
+function formatCodeInput(input) {
+  let digits = input.value.replace(/\D/g, '').substring(0, 6);
+  if (digits.length > 3) {
+    input.value = digits.substring(0, 3) + ' ' + digits.substring(3);
+  } else {
+    input.value = digits;
+  }
+}
+
+function checkVerifyCode(val) {
+  const clean = String(val).replace(/\s/g, '');
+  return clean === '000000';
+}
+
+function proceedToRegVerification() {
+  const username = document.getElementById('regUsernameInput').value.trim();
+  const name = document.getElementById('regNameInput').value.trim() || username;
+  const phone = document.getElementById('regPhoneInput').value.trim();
+  const email = document.getElementById('regEmailInput').value.trim();
+  const password = document.getElementById('regPasswordInput').value;
+  const agree = document.getElementById('agreeTerms').checked;
+
+  if (!username) {
+    showToast('Введите логин аккаунта');
+    document.getElementById('regUsernameInput').focus();
+    return;
+  }
+  if (/[а-яА-ЯёЁ]/.test(username) || !/^[a-zA-Z0-9_]+$/.test(username)) {
+    showToast('Логин должен содержать только латиницу (A-Z, a-z, 0-9)');
+    document.getElementById('regUsernameErrorMsg').classList.add('visible');
+    return;
+  }
+
+  // Check if username already exists in database
+  const existing = findUserByCredentials(username);
+  if (existing) {
+    showToast('Логин уже занят! Выберите другой логин');
+    document.getElementById('regUsernameInput').focus();
+    return;
+  }
+
+  if (!phone && !email) {
+    showToast('Укажите номер телефона или email');
+    return;
+  }
+
+  if (!password || password.length < 6) {
+    showToast('Пароль должен содержать минимум 6 знаков');
+    document.getElementById('regPasswordErrorMsg').classList.add('visible');
+    return;
+  }
+
+  if (!agree) {
+    showToast('Необходимо согласиться с правилами сервиса');
+    return;
+  }
+
+  state.tempRegData = {
+    id: 'user_' + Date.now(),
+    username,
+    name,
+    phone: phone || '+7 (999) 000-00-00',
+    email: email || `${username}@zkino.ru`,
+    password,
+    role: 'user',
+    permissions: ['book_tickets'],
+    cards: []
+  };
+
+  document.getElementById('regFieldsStep').style.display = 'none';
+  document.getElementById('regVerificationStep').style.display = 'block';
+  const codeInp = document.getElementById('regVerifyCodeInput');
+  if (codeInp) {
+    codeInp.value = '';
+    codeInp.focus();
+  }
+  const errCode = document.getElementById('regCodeErrorMsg');
+  if (errCode) errCode.classList.remove('visible');
+
+  showToast('Код подтверждения отправлен на указанные контакты');
+}
+
+function confirmRegisterSubmit() {
+  const codeInput = document.getElementById('regVerifyCodeInput');
+  const code = codeInput ? codeInput.value : '';
+  const errCode = document.getElementById('regCodeErrorMsg');
+
+  if (!checkVerifyCode(code)) {
+    if (errCode) errCode.classList.add('visible');
+    if (codeInput) codeInput.classList.add('form-input-error');
+    showToast('Неверный код подтверждения');
+    return;
+  }
+
+  if (errCode) errCode.classList.remove('visible');
+  const newUser = state.tempRegData;
+  if (!newUser) return;
+
+  const users = getUsersDatabase();
+  users.push(newUser);
+  saveUsersDatabase(users);
+
+  state.isLoggedIn = true;
+  state.user = newUser;
+  try {
+    localStorage.setItem('zkino_current_user', JSON.stringify(newUser));
+  } catch (e) {}
+
+  closeModal('authModal');
+  backToRegFields();
+  updateUserProfileUI();
+  renderTickets();
+  renderPaymentSavedCards();
+  showToast(`Аккаунт успешно создан! Добро пожаловать, ${newUser.name}`);
+}
+
+function backToRegFields() {
+  document.getElementById('regVerificationStep').style.display = 'none';
+  document.getElementById('regFieldsStep').style.display = 'block';
+}
+
+// ==================== PROFILE EDIT & SETTINGS (CONDITIONAL 000 000 CODE) ====================
+function openEditProfileModal() {
+  if (!state.isLoggedIn) {
+    openAuthModal('login');
+    showToast('Войдите в аккаунт, чтобы изменить профиль');
+    return;
+  }
+
+  document.getElementById('editUsernameInput').value = state.user.username || '';
+  document.getElementById('editNameInput').value = state.user.name || '';
+  document.getElementById('editPhoneInput').value = state.user.phone || '';
+  document.getElementById('editEmailInput').value = state.user.email || '';
+  document.getElementById('editPasswordInput').value = '';
+
+  document.querySelectorAll('#profileEditModal .form-error-msg').forEach(e => e.classList.remove('visible'));
+  document.querySelectorAll('#profileEditModal input').forEach(e => e.classList.remove('form-input-error'));
+
+  cancelProfileVerifyStep();
+
+  const modal = document.getElementById('profileEditModal');
+  if (modal) modal.classList.add('open');
+}
+
+function onEditUsernameInput(input) {
+  const err = document.getElementById('editUsernameErrorMsg');
+  const hasCyrillic = /[а-яА-ЯёЁ]/.test(input.value);
+  if (hasCyrillic) {
+    if (err) err.classList.add('visible');
+    input.classList.add('form-input-error');
+    input.value = input.value.replace(/[а-яА-ЯёЁ]/g, '');
+  } else {
+    if (err) err.classList.remove('visible');
+    input.classList.remove('form-input-error');
+  }
+  input.value = input.value.replace(/[^a-zA-Z0-9_]/g, '').substring(0, 20);
+}
+
+function onEditNameInput(input) {
+  const err = document.getElementById('editNameErrorMsg');
+  const hasCyrillic = /[а-яА-ЯёЁ]/.test(input.value);
+  if (hasCyrillic) {
+    if (err) err.classList.add('visible');
+    input.classList.add('form-input-error');
+    input.value = input.value.replace(/[а-яА-ЯёЁ]/g, '');
+  } else {
+    if (err) err.classList.remove('visible');
+    input.classList.remove('form-input-error');
+  }
+}
+
+function onEditPasswordInput(input) {
+  const err = document.getElementById('editPasswordErrorMsg');
+  if (input.value.length > 0 && input.value.length < 6) {
+    if (err) err.classList.add('visible');
+    input.classList.add('form-input-error');
+  } else {
+    if (err) err.classList.remove('visible');
+    input.classList.remove('form-input-error');
+  }
+}
+
+function handleProfileSaveClick() {
+  const newUsername = document.getElementById('editUsernameInput').value.trim();
+  const newName = document.getElementById('editNameInput').value.trim();
+  const newPhone = document.getElementById('editPhoneInput').value.trim();
+  const newEmail = document.getElementById('editEmailInput').value.trim();
+  const newPassword = document.getElementById('editPasswordInput').value;
+
+  if (!newUsername) {
+    showToast('Логин не может быть пустым');
+    return;
+  }
+  if (/[а-яА-ЯёЁ]/.test(newUsername) || !/^[a-zA-Z0-9_]+$/.test(newUsername)) {
+    showToast('Логин должен быть строго латиницей (A-Z, a-z, 0-9)');
+    document.getElementById('editUsernameErrorMsg').classList.add('visible');
+    return;
+  }
+
+  if (newPassword && newPassword.length < 6) {
+    showToast('Новый пароль должен содержать минимум 6 знаков');
+    document.getElementById('editPasswordErrorMsg').classList.add('visible');
+    return;
+  }
+
+  // Check whether phone or email was altered
+  const phoneChanged = Boolean(newPhone && newPhone !== state.user.phone);
+  const emailChanged = Boolean(newEmail && newEmail !== state.user.email);
+
+  state.tempProfileEditData = {
+    username: newUsername,
+    name: newName || newUsername,
+    phone: newPhone || state.user.phone,
+    email: newEmail || state.user.email,
+    password: newPassword || state.user.password
+  };
+
+  if (phoneChanged || emailChanged) {
+    document.getElementById('profileEditFieldsStep').style.display = 'none';
+    document.getElementById('profileEditVerifyStep').style.display = 'block';
+    const codeInp = document.getElementById('editVerifyCodeInput');
+    if (codeInp) {
+      codeInp.value = '';
+      codeInp.focus();
+    }
+    const errCode = document.getElementById('editCodeErrorMsg');
+    if (errCode) errCode.classList.remove('visible');
+    showToast('Код подтверждения отправлен на новые контакты');
+  } else {
+    // Only username, name, or password changed: apply immediately without SMS code
+    applyProfileUpdate(state.tempProfileEditData);
+    closeModal('profileEditModal');
+    showToast('Профиль успешно обновлён');
+  }
+}
+
+function confirmProfileContactChanges() {
+  const codeInp = document.getElementById('editVerifyCodeInput');
+  const code = codeInp ? codeInp.value : '';
+  const errCode = document.getElementById('editCodeErrorMsg');
+
+  if (!checkVerifyCode(code)) {
+    if (errCode) errCode.classList.add('visible');
+    if (codeInp) codeInp.classList.add('form-input-error');
+    showToast('Неверный код подтверждения');
+    return;
+  }
+
+  if (errCode) errCode.classList.remove('visible');
+  applyProfileUpdate(state.tempProfileEditData);
+  closeModal('profileEditModal');
+  cancelProfileVerifyStep();
+  showToast('Контактные данные подтверждены и сохранены');
+}
+
+function cancelProfileVerifyStep() {
+  const verifyStep = document.getElementById('profileEditVerifyStep');
+  const fieldsStep = document.getElementById('profileEditFieldsStep');
+  if (verifyStep) verifyStep.style.display = 'none';
+  if (fieldsStep) fieldsStep.style.display = 'block';
+  state.tempProfileEditData = null;
+}
+
+function applyProfileUpdate(newData) {
+  if (!newData) return;
+  const previousUsername = state.user.username;
+  state.user.username = newData.username;
+  state.user.name = newData.name;
+  state.user.phone = newData.phone;
+  state.user.email = newData.email;
+  if (newData.password) {
+    state.user.password = newData.password;
+  }
+
+  // Keep user's tickets linked if username or display name changed
+  if (previousUsername && state.tickets && state.tickets.length > 0) {
+    let ticketsUpdated = false;
+    state.tickets.forEach(t => {
+      if ((t.ownerUsername || '').toLowerCase() === previousUsername.toLowerCase()) {
+        t.ownerUsername = newData.username;
+        t.ownerName = newData.name || newData.username;
+        ticketsUpdated = true;
+      }
+    });
+    if (ticketsUpdated) saveTicketsDatabase(state.tickets);
+  }
+
+  syncCurrentUserToStorage(state.user, previousUsername);
+  updateUserProfileUI();
+  renderTickets();
+}
+
+// ==================== MY CARDS MANAGEMENT (CARD VALIDATION & LATIN HOLDER) ====================
+function openMyCardsModal() {
+  if (!state.isLoggedIn) {
+    openAuthModal('login');
+    showToast('Войдите в аккаунт для управления картами');
+    return;
+  }
+  renderMyCardsList();
+  const modal = document.getElementById('myCardsModal');
+  if (modal) modal.classList.add('open');
+}
+
+function renderMyCardsList() {
+  const listEl = document.getElementById('myCardsListModal');
+  const badgeEl = document.getElementById('profileCardsBadge');
+  if (!state.user.cards) state.user.cards = [];
+  
+  if (badgeEl) badgeEl.textContent = state.user.cards.length;
+  if (!listEl) return;
+
+  if (state.user.cards.length === 0) {
+    listEl.innerHTML = `
+      <div style="padding: 20px 10px; text-align: center; color: var(--text-secondary); font-size: 13px;">
+        У вас пока нет привязанных банковских карт.<br>
+        Добавьте карту с помощью формы ниже.
+      </div>
+    `;
+    return;
+  }
+
+  listEl.innerHTML = state.user.cards.map(c => `
+    <div class="saved-card-item ${c.isDefault ? 'is-default' : ''}">
+      <div class="saved-card-info">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span class="card-mini-brand ${c.brand || 'mir'}">${(c.brand || 'MIR').toUpperCase()}</span>
+          <span class="saved-card-number">•••• ${c.number.replace(/\s/g, '').slice(-4)}</span>
+          ${c.isDefault ? '<span class="badge-default-card">Основная</span>' : ''}
+        </div>
+        <div class="saved-card-meta">${escapeHtml(c.holder)} · Срок ${c.expiry}</div>
+      </div>
+      <div class="saved-card-actions">
+        ${!c.isDefault ? `<button class="btn-card-action" onclick="makeCardDefault('${c.id}')" title="Сделать основной">★ Основная</button>` : ''}
+        <button class="btn-card-action delete" onclick="deleteSavedCard('${c.id}')" title="Удалить карту">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function makeCardDefault(cardId) {
+  if (!state.user.cards) return;
+  state.user.cards.forEach(c => {
+    c.isDefault = (c.id === cardId);
+  });
+  syncCurrentUserToStorage(state.user);
+  renderMyCardsList();
+  renderPaymentSavedCards();
+  showToast('Основная карта для оплаты обновлена');
+}
+
+function deleteSavedCard(cardId) {
+  if (!state.user.cards) return;
+  state.user.cards = state.user.cards.filter(c => c.id !== cardId);
+  if (state.user.cards.length > 0 && !state.user.cards.some(c => c.isDefault)) {
+    state.user.cards[0].isDefault = true;
+  }
+  syncCurrentUserToStorage(state.user);
+  renderMyCardsList();
+  renderPaymentSavedCards();
+  showToast('Банковская карта удалена');
+}
+
+function onNewCardNumberInput(input) {
+  let val = input.value.replace(/\D/g, '').substring(0, 16);
+  let formatted = val.match(/.{1,4}/g)?.join(' ') || val;
+  input.value = formatted;
+}
+
+function onNewCardExpiryInput(input) {
+  let val = input.value.replace(/\D/g, '').substring(0, 4);
+  if (val.length >= 2) {
+    val = val.substring(0, 2) + '/' + val.substring(2);
+  }
+  input.value = val;
+}
+
+function onNewCardHolderInput(input) {
+  const err = document.getElementById('newCardHolderError');
+  const hasCyrillic = /[а-яА-ЯёЁ]/.test(input.value);
+  if (hasCyrillic) {
+    if (err) err.classList.add('visible');
+    input.classList.add('form-input-error');
+    input.value = input.value.replace(/[а-яА-ЯёЁ]/g, '');
+  } else {
+    if (err) err.classList.remove('visible');
+    input.classList.remove('form-input-error');
+  }
+  let val = input.value.replace(/[^a-zA-Z\s]/g, '').toUpperCase().substring(0, 24);
+  input.value = val;
+}
+
+function handleAddNewCardSubmit() {
+  const numInput = document.getElementById('newCardNumber');
+  const expInput = document.getElementById('newCardExpiry');
+  const cvcInput = document.getElementById('newCardCvc');
+  const holderInput = document.getElementById('newCardHolder');
+  const isDefInput = document.getElementById('newCardMakeDefault');
+  const errNum = document.getElementById('newCardNumberError');
+  const errHolder = document.getElementById('newCardHolderError');
+
+  const rawNum = numInput.value.replace(/\s/g, '');
+  if (rawNum.length < 16) {
+    if (errNum) {
+      errNum.textContent = 'Введите полный 16-значный номер карты';
+      errNum.classList.add('visible');
+    }
+    showToast('Введите корректный номер карты (16 цифр)');
+    return;
+  } else if (errNum) {
+    errNum.classList.remove('visible');
+  }
+
+  const exp = expInput.value.trim();
+  if (exp.length < 5) {
+    showToast('Введите срок действия (ММ/ГГ)');
+    return;
+  }
+
+  const cvc = cvcInput.value.replace(/\D/g, '');
+  if (!/^\d{3}$/.test(cvc)) {
+    showToast('Введите 3 цифры CVC/CVV');
+    return;
+  }
+
+  const holder = holderInput.value.trim().toUpperCase();
+  if (!holder || /[а-яА-ЯёЁ]/.test(holder) || !/^[A-Z\s]+$/.test(holder)) {
+    if (errHolder) errHolder.classList.add('visible');
+    showToast('Имя владельца карты должно быть строго на латинице');
+    return;
+  } else if (errHolder) {
+    errHolder.classList.remove('visible');
+  }
+
+  // Detect brand
+  let brand = 'mir';
+  if (rawNum.startsWith('4')) brand = 'visa';
+  else if (rawNum.startsWith('5')) brand = 'mastercard';
+
+  const shouldBeDefault = isDefInput ? isDefInput.checked : true;
+  if (shouldBeDefault && state.user.cards) {
+    state.user.cards.forEach(c => c.isDefault = false);
+  }
+
+  const newCard = {
+    id: 'card_' + Date.now(),
+    number: numInput.value,
+    holder: holder,
+    expiry: exp,
+    brand: brand,
+    isDefault: shouldBeDefault || (state.user.cards.length === 0)
+  };
+
+  if (!state.user.cards) state.user.cards = [];
+  state.user.cards.push(newCard);
+  syncCurrentUserToStorage(state.user);
+
+  numInput.value = '';
+  expInput.value = '';
+  cvcInput.value = '';
+  holderInput.value = '';
+
+  renderMyCardsList();
+  renderPaymentSavedCards();
+  showToast('Новая карта успешно привязана к аккаунту');
+}
+
+function renderPaymentSavedCards() {
+  const section = document.getElementById('paymentSavedCardsSection');
+  const container = document.getElementById('paymentSavedCardsList');
+  if (!section || !container) return;
+
+  if (!state.isLoggedIn || !state.user.cards || state.user.cards.length === 0) {
+    section.style.display = 'none';
+    return;
+  }
+
+  section.style.display = 'block';
+
+  // Find default card
+  const defaultCard = state.user.cards.find(c => c.isDefault) || state.user.cards[0];
+  if (!state.selectedPaymentCardId && defaultCard) {
+    state.selectedPaymentCardId = defaultCard.id;
+  }
+
+  let html = `<div style="display: flex; flex-direction: column; gap: 8px;">`;
+  state.user.cards.forEach(c => {
+    const isSel = (c.id === state.selectedPaymentCardId);
+    html += `
+      <div class="pay-card-choice ${isSel ? 'active' : ''}" onclick="selectPaymentCard('${c.id}')">
+        <input type="radio" name="payCardRadio" ${isSel ? 'checked' : ''}>
+        <span class="card-mini-brand ${c.brand || 'mir'}">${(c.brand || 'MIR').toUpperCase()}</span>
+        <div style="flex: 1;">
+          <div style="font-size: 13px; font-weight: 700;">•••• ${c.number.replace(/\s/g, '').slice(-4)} ${c.isDefault ? '<span class="badge-default-card">Основная</span>' : ''}</div>
+          <div style="font-size: 11px; color: var(--text-secondary);">${escapeHtml(c.holder)} · ${c.expiry}</div>
+        </div>
+      </div>
+    `;
+  });
+
+  const isNewCardSel = (state.selectedPaymentCardId === 'new_card');
+  html += `
+    <div class="pay-card-choice ${isNewCardSel ? 'active' : ''}" onclick="selectPaymentCard('new_card')">
+      <input type="radio" name="payCardRadio" ${isNewCardSel ? 'checked' : ''}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+      <div style="font-size: 13px; font-weight: 600;">Ввести другую карту вручную</div>
+    </div>
+  </div>`;
+
+  container.innerHTML = html;
+
+  // Autofill if a saved card is selected
+  if (state.selectedPaymentCardId && state.selectedPaymentCardId !== 'new_card') {
+    const card = state.user.cards.find(c => c.id === state.selectedPaymentCardId);
+    if (card) {
+      const numEl = document.getElementById('cardInputNumber');
+      const expEl = document.getElementById('cardInputExpiry');
+      const holderEl = document.getElementById('cardInputHolder');
+      if (numEl) numEl.value = card.number;
+      if (expEl) expEl.value = card.expiry;
+      if (holderEl) holderEl.value = card.holder;
+
+      const mockNum = document.getElementById('cardMockNumber');
+      const mockExp = document.getElementById('cardMockExpiry');
+      const mockHolder = document.getElementById('cardMockHolder');
+      const mockBrand = document.getElementById('cardMockBrand');
+      if (mockNum) mockNum.textContent = card.number;
+      if (mockExp) mockExp.textContent = card.expiry;
+      if (mockHolder) mockHolder.textContent = card.holder;
+      if (mockBrand) mockBrand.textContent = (card.brand || 'МИР').toUpperCase();
+    }
+  }
+}
+
+function selectPaymentCard(cardId) {
+  state.selectedPaymentCardId = cardId;
+  if (cardId === 'new_card') {
+    const numEl = document.getElementById('cardInputNumber');
+    const expEl = document.getElementById('cardInputExpiry');
+    const holderEl = document.getElementById('cardInputHolder');
+    const cvcEl = document.getElementById('cardInputCvc');
+    if (numEl) numEl.value = '';
+    if (expEl) expEl.value = '';
+    if (holderEl) holderEl.value = '';
+    if (cvcEl) cvcEl.value = '';
+
+    const mockNum = document.getElementById('cardMockNumber');
+    const mockExp = document.getElementById('cardMockExpiry');
+    const mockHolder = document.getElementById('cardMockHolder');
+    if (mockNum) mockNum.textContent = '•••• •••• •••• ••••';
+    if (mockExp) mockExp.textContent = '••/••';
+    if (mockHolder) mockHolder.textContent = 'CARD HOLDER';
+    if (numEl) numEl.focus();
+  }
+  renderPaymentSavedCards();
+}
+
+function handleVkLogin() {
+  closeModal('authModal');
+  state.isLoggedIn = true;
+  state.user = {
+    id: 'user_vk_1',
+    username: 'vk_user',
+    name: 'VK User',
+    email: 'vk_user@vk.com',
+    phone: '+7 (999) 222-33-44',
+    role: 'user',
+    permissions: ['book_tickets'],
+    cards: []
+  };
+  try {
+    localStorage.setItem('zkino_current_user', JSON.stringify(state.user));
+  } catch (e) {}
+  updateUserProfileUI();
+  renderTickets();
+  renderPaymentSavedCards();
+  showToast('Авторизация через ВКонтакте успешна');
+}
+
+function handleLogout() {
+  state.isLoggedIn = false;
+  document.getElementById('profileHeaderName').textContent = 'Рады вас видеть';
+  document.getElementById('profileHeaderDesc').textContent = 'Загляните в афишу, вас ждут новые фильмы';
+  document.getElementById('authActionLink').textContent = 'Войти в аккаунт';
+  document.getElementById('authActionLink').onclick = () => openAuthModal('login');
+
+  const cardsBadge = document.getElementById('profileCardsBadge');
+  const cardsStat = document.getElementById('profileCardsCountStat');
+  const ticketsStat = document.getElementById('profileTicketsCount');
+  if (cardsBadge) cardsBadge.textContent = '0';
+  if (cardsStat) cardsStat.textContent = '0';
+  if (ticketsStat) ticketsStat.textContent = '0';
+
+  updateAdminAccessUI();
+  renderTickets();
+  showToast('Вы вышли из аккаунта');
+}
+
+function updateUserProfileUI() {
+  document.getElementById('profileHeaderName').textContent = `Привет, ${state.user.name || state.user.username}!`;
+  document.getElementById('profileHeaderDesc').textContent = `${state.user.phone} · ${state.user.email}`;
+  document.getElementById('authActionLink').textContent = 'Выйти из аккаунта';
+  document.getElementById('authActionLink').onclick = handleLogout;
+
+  const cardsCount = state.user.cards ? state.user.cards.length : 0;
+  const activeTicketsCount = getCurrentUserTickets().filter(t => t.status === 'active').length;
+
+  const cardsBadge = document.getElementById('profileCardsBadge');
+  const cardsStat = document.getElementById('profileCardsCountStat');
+  const ticketsStat = document.getElementById('profileTicketsCount');
+  if (cardsBadge) cardsBadge.textContent = cardsCount;
+  if (cardsStat) cardsStat.textContent = cardsCount;
+  if (ticketsStat) ticketsStat.textContent = activeTicketsCount;
+
+  updateAdminAccessUI();
+}
+
+function togglePasswordVisibility(id) {
+  const el = document.getElementById(id);
+  if (el) {
+    el.type = el.type === 'password' ? 'text' : 'password';
+  }
+}
+
+function applyPhoneMask(input) {
+  let x = input.value.replace(/\D/g, '').match(/(\d{0,1})(\d{0,3})(\d{0,3})(\d{0,2})(\d{0,2})/);
+  if (!x[2]) {
+    input.value = x[1] ? '+7 (' : '';
+  } else {
+    input.value = '+7 (' + x[2] + (x[3] ? ') ' + x[3] : '') + (x[4] ? '-' + x[4] : '') + (x[5] ? '-' + x[5] : '');
+  }
+}
+
+// Toast notification
+let toastTimer = null;
+function showToast(msg) {
+  const toast = document.getElementById('toastMsg');
+  const text = document.getElementById('toastText');
+  if (!toast || !text) return;
+
+  text.textContent = msg;
+  toast.classList.add('show');
+
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+  }, 2800);
+}
+
+// ==================== DYNAMIC CATALOG RENDERING (HOME, AFISHA, HERO) ====================
+function getFallbackMovie() {
+  const keys = Object.keys(MOVIES_DATA);
+  return keys.length > 0 ? MOVIES_DATA[keys[0]] : null;
+}
+
+function buildMovieCardHtml(movie, btnLabel) {
+  const is18Plus = movie.age === '18+';
+  const badgeStyle = is18Plus ? ' style="background: #dc2626;"' : '';
+  const cinemaSubtitle = `${escapeHtml(movie.cinema)} · ${escapeHtml(movie.hall)}${movie.format ? ' (' + escapeHtml(movie.format) + ')' : ''}`;
+
+  return `
+    <div class="event-card" onclick="openMovieDetail('${movie.id}')">
+      <div class="event-thumb">
+        <img src="${movie.thumb}" alt="${escapeHtml(movie.title)}">
+        <span class="thumb-badge"${badgeStyle}>${escapeHtml(movie.age)}</span>
+      </div>
+      <div class="event-card-info">
+        <div class="event-meta-top">
+          <span class="event-date">${escapeHtml(movie.date)}</span>
+          <span class="rating-pill">★ ${escapeHtml(movie.rating)}</span>
+        </div>
+        <h3 class="event-name">${escapeHtml(movie.title)}</h3>
+        <span class="event-cinema">${cinemaSubtitle}</span>
+        <div class="event-footer-row">
+          <span class="event-price">от ${formatRub(movie.price)}</span>
+          <button class="card-action-mini-btn" onclick="event.stopPropagation(); startBooking('${movie.id}')">${btnLabel}</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderFeaturedHero() {
+  const hero = document.getElementById('homeFeaturedCard');
+  if (!hero) return;
+
+  const featuredId = getFeaturedMovieId();
+  const movie = featuredId ? MOVIES_DATA[featuredId] : null;
+  const cat = state.activeFilter || 'all';
+
+  if (!movie || cat === 'comedy' || cat === 'horror' || cat === 'night') {
+    hero.style.display = 'none';
+    return;
+  }
+
+  hero.style.display = 'block';
+  const is18Plus = movie.age === '18+';
+  const shortDesc = movie.description.length > 125 ? movie.description.substring(0, 122) + '...' : movie.description;
+
+  hero.innerHTML = `
+    <div class="featured-banner-wrap" onclick="openMovieDetail('${movie.id}')">
+      <img src="${movie.poster || movie.thumb}" alt="${escapeHtml(movie.title)}" class="featured-banner-img">
+      <div class="banner-gradient-overlay"></div>
+      <div class="banner-badges">
+        <span class="rating-badge">★ ${escapeHtml(movie.rating)} Кинопоиск</span>
+        <span class="age-badge"${is18Plus ? ' style="background: #dc2626; border-color: #ef4444;"' : ''}>${escapeHtml(movie.age)}</span>
+        <span class="format-badge">${escapeHtml(movie.format)}</span>
+      </div>
+      <button class="banner-play-btn" onclick="event.stopPropagation(); openMovieDetail('${movie.id}')" title="Смотреть трейлер">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <span>Трейлер</span>
+      </button>
+    </div>
+    <div class="featured-body">
+      <div class="featured-type-row">
+        <span class="featured-type-label">${escapeHtml(movie.genre)} · ${escapeHtml(movie.date)}</span>
+        <span class="featured-cinema-label">${escapeHtml(movie.cinema)} · ${escapeHtml(movie.hall.split('(')[0].trim())}</span>
+      </div>
+      <h2 class="featured-title" onclick="openMovieDetail('${movie.id}')">${escapeHtml(movie.title)}</h2>
+      <p class="featured-desc">${escapeHtml(shortDesc)}</p>
+      <div class="featured-actions">
+        <button class="btn-primary" onclick="startBooking('${movie.id}')">
+          Купить билет · от ${formatRub(movie.price)}
+        </button>
+        <button class="btn-secondary" onclick="openMovieDetail('${movie.id}')">
+          О фильме
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function renderHomeMovies() {
+  const list = document.getElementById('homeMoviesList');
+  const seeAll = document.getElementById('homeSeeAllLink');
+  const allMovies = Object.values(MOVIES_DATA);
+  const cat = state.activeFilter || 'all';
+
+  if (seeAll) {
+    seeAll.textContent = `Вся афиша (${allMovies.length} ${getNoun(allMovies.length, 'фильм', 'фильма', 'фильмов')}) →`;
+  }
+
+  if (!list) return;
+
+  const filtered = allMovies.filter(movie => {
+    if (cat === 'all') return true;
+    if (cat === 'horror') return movie.category === 'horror';
+    if (cat === 'night') return Boolean(movie.isNightOnly);
+    if (cat === 'action') return movie.category === 'action';
+    if (cat === 'comedy') return movie.category === 'comedy';
+    if (cat === 'premiere') return movie.category === 'premiere' || parseFloat(movie.rating) >= 8.0;
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    list.innerHTML = `
+      <div class="tickets-empty-box" style="padding: 28px 16px;">
+        <h3>Фильмов в этой категории нет</h3>
+        <p>Выберите другую категорию или добавьте фильм через панель администратора.</p>
+      </div>
+    `;
+    return;
+  }
+
+  list.innerHTML = filtered.map(m => buildMovieCardHtml(m, 'Билеты')).join('');
+}
+
+function renderAfishaMovies() {
+  const list = document.getElementById('afishaList');
+  const countEl = document.getElementById('afishaEventsCount');
+  if (!list) return;
+
+  const formatStr = state.activeFormat || 'Все';
+  const allMovies = Object.values(MOVIES_DATA);
+
+  const filtered = allMovies.filter(movie => {
+    if (formatStr === 'Все') return true;
+    if (formatStr === '18+') return movie.age === '18+';
+    if (formatStr === 'Ночной') return Boolean(movie.isNightOnly);
+    if (formatStr.includes('IMAX')) return (movie.format || '').includes('IMAX');
+    if (formatStr.includes('3D')) return (movie.format || '').includes('3D');
+    if (formatStr.includes('2D')) return (movie.format || '').includes('2D');
+    if (formatStr.includes('VIP')) return (movie.vipPrice || 0) >= 1800;
+    return true;
+  });
+
+  if (countEl) {
+    countEl.textContent = `Ближайшие сеансы · ${filtered.length} ${getNoun(filtered.length, 'фильм', 'фильма', 'фильмов')}`;
+  }
+
+  if (filtered.length === 0) {
+    list.innerHTML = `
+      <div class="tickets-empty-box" style="padding: 28px 16px;">
+        <h3>Нет сеансов по выбранному фильтру</h3>
+        <p>Попробуйте выбрать другой формат показа.</p>
+      </div>
+    `;
+    return;
+  }
+
+  list.innerHTML = filtered.map(m => buildMovieCardHtml(m, 'Купить')).join('');
+}
+
+function renderAllMovieCatalogViews() {
+  renderFeaturedHero();
+  renderHomeMovies();
+  renderAfishaMovies();
+  renderSearchResults(document.getElementById('searchInput')?.value || '');
+  if (isCurrentUserAdmin()) {
+    renderAdminPanel();
+  }
+}
+
+// ==================== ADMIN PANEL CONTROLLER (RBAC & CMS) ====================
+function updateAdminAccessUI() {
+  const isAdmin = isCurrentUserAdmin();
+  const profileBtn = document.getElementById('profileAdminBtn');
+  const headerBtn = document.getElementById('headerAdminBtn');
+  const desktopLink = document.getElementById('desktopAdminLink');
+
+  if (profileBtn) profileBtn.style.display = isAdmin ? 'flex' : 'none';
+  if (headerBtn) headerBtn.style.display = isAdmin ? 'inline-flex' : 'none';
+  if (desktopLink) desktopLink.style.display = isAdmin ? 'inline-block' : 'none';
+
+  if (!isAdmin && state.currentView === 'admin') {
+    navigateTo('home', false);
+  }
+}
+
+function switchAdminTab(tab) {
+  if (!isCurrentUserAdmin()) return;
+  state.adminActiveTab = tab;
+
+  const tabs = ['movies', 'tickets', 'users'];
+  tabs.forEach(t => {
+    const cap = t.charAt(0).toUpperCase() + t.slice(1);
+    const btn = document.getElementById('adminTab' + cap);
+    const panel = document.getElementById('adminPanel' + cap);
+    if (btn) btn.classList.toggle('active', t === tab);
+    if (panel) panel.style.display = (t === tab) ? 'block' : 'none';
+  });
+
+  renderAdminPanel();
+}
+
+function setAdminAgeFilter(age, btn) {
+  state.adminAgeFilter = age;
+  document.querySelectorAll('.admin-chip').forEach(c => c.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderAdminMoviesList();
+}
+
+function renderAdminPanel() {
+  if (!isCurrentUserAdmin()) return;
+
+  const movies = Object.values(MOVIES_DATA);
+  const totalSessions = movies.reduce((sum, m) => sum + ((m.sessions && m.sessions.length) || 0), 0);
+  const adultCount = movies.filter(m => m.age === '18+').length;
+  const activeRevenue = state.tickets
+    .filter(t => t.status === 'active')
+    .reduce((sum, t) => sum + (t.price || 0), 0);
+
+  const kpiMovies = document.getElementById('adminKpiMovies');
+  const kpiSessions = document.getElementById('adminKpiSessions');
+  const kpiNight = document.getElementById('adminKpiNight');
+  const kpiRevenue = document.getElementById('adminKpiRevenue');
+
+  if (kpiMovies) kpiMovies.textContent = movies.length;
+  if (kpiSessions) kpiSessions.textContent = totalSessions;
+  if (kpiNight) kpiNight.textContent = adultCount;
+  if (kpiRevenue) kpiRevenue.textContent = formatRub(activeRevenue);
+
+  if (state.adminActiveTab === 'movies') {
+    renderAdminMoviesList();
+  } else if (state.adminActiveTab === 'tickets') {
+    renderAdminTicketsList();
+  } else if (state.adminActiveTab === 'users') {
+    renderAdminUsersList();
+  }
+}
+
+function renderAdminMoviesList() {
+  const container = document.getElementById('adminMoviesList');
+  if (!container) return;
+
+  const q = (document.getElementById('adminMovieSearch')?.value || '').trim().toLowerCase();
+  const ageFilter = state.adminAgeFilter || 'all';
+  const featuredId = getFeaturedMovieId();
+
+  const movies = Object.values(MOVIES_DATA).filter(m => {
+    const matchAge = (ageFilter === 'all') || (m.age === ageFilter);
+    const matchQuery = !q ||
+      (m.title || '').toLowerCase().includes(q) ||
+      (m.genre || '').toLowerCase().includes(q) ||
+      (m.cinema || '').toLowerCase().includes(q) ||
+      (m.hall || '').toLowerCase().includes(q);
+    return matchAge && matchQuery;
+  });
+
+  if (movies.length === 0) {
+    container.innerHTML = `
+      <div class="tickets-empty-box" style="padding: 26px 16px;">
+        <h3>Фильмы не найдены</h3>
+        <p>Измените фильтр или нажмите «Добавить фильм», чтобы создать новую карточку.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = movies.map(m => {
+    const isFeatured = m.id === featuredId;
+    const is18Plus = m.age === '18+';
+    const isNight = Boolean(m.isNightOnly);
+    const sessionsHtml = (m.sessions || []).map(s =>
+      `<span class="admin-session-tag ${isNight ? 'night' : ''}">${escapeHtml(s)}</span>`
+    ).join('');
+
+    return `
+      <div class="admin-movie-card ${isFeatured ? 'is-featured' : ''}">
+        <div class="admin-movie-top">
+          <div class="admin-movie-thumb">
+            <img src="${m.thumb}" alt="${escapeHtml(m.title)}">
+          </div>
+          <div class="admin-movie-info">
+            <div class="admin-movie-title-row">
+              <span class="admin-movie-title">${escapeHtml(m.title)}</span>
+              <span class="thumb-badge" style="position: static;${is18Plus ? ' background: #dc2626;' : ''}">${escapeHtml(m.age)}</span>
+              ${isFeatured ? '<span class="admin-featured-tag">На баннере</span>' : ''}
+            </div>
+            <div class="admin-movie-meta">
+              ${escapeHtml(m.cinema)} · ${escapeHtml(m.hall)} · ${escapeHtml(m.format)}
+            </div>
+            <div class="admin-movie-meta">
+              Стандарт: <b>${formatRub(m.price)}</b> · VIP: <b>${formatRub(m.vipPrice)}</b> · ★ ${escapeHtml(m.rating)}
+            </div>
+            <div class="admin-sessions-mini">${sessionsHtml}</div>
+          </div>
+        </div>
+        <div class="admin-movie-actions">
+          <button type="button" class="admin-act-btn" onclick="openAdminMovieModal('${m.id}')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            <span>Изменить</span>
+          </button>
+          ${!isFeatured ? `
+            <button type="button" class="admin-act-btn accent" onclick="setFeaturedMovieFromAdmin('${m.id}')">
+              <span>На главную</span>
+            </button>
+          ` : ''}
+          <button type="button" class="admin-act-btn danger" onclick="openAdminDeleteModal('${m.id}')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+            <span>Удалить</span>
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderAdminTicketsList() {
+  const container = document.getElementById('adminTicketsList');
+  if (!container) return;
+
+  if (!state.tickets || state.tickets.length === 0) {
+    container.innerHTML = `
+      <div class="tickets-empty-box" style="padding: 26px 16px;">
+        <h3>Заказов пока нет</h3>
+        <p>Здесь будут отображаться все оформленные и отменённые билеты зрителей.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = state.tickets.slice().reverse().map(t => {
+    const info = getTicketMovieInfo(t);
+    const isActive = t.status === 'active';
+    const buyerLabel = t.ownerUsername && t.ownerUsername !== '__guest__'
+      ? `@${t.ownerUsername}`
+      : 'Гость';
+    return `
+      <div class="admin-data-card">
+        <div style="min-width: 0;">
+          <div style="font-size: 13px; font-weight: 700; color: var(--text-primary);">${escapeHtml(info.title)}</div>
+          <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
+            ${escapeHtml(info.dateLabel)} · Ряд ${t.row}, Место ${t.col}${t.isVip ? ' (VIP)' : ''}
+          </div>
+          <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
+            Код ${escapeHtml(t.id)} · Покупатель: <b>${escapeHtml(buyerLabel)}</b> · ${formatRub(t.price)}
+          </div>
+        </div>
+        <span class="admin-status-badge ${isActive ? 'active' : 'cancelled'}">
+          ${isActive ? 'Активен' : 'Возврат'}
+        </span>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderAdminUsersList() {
+  const container = document.getElementById('adminUsersList');
+  if (!container) return;
+
+  const users = getUsersDatabase();
+  const currentUsername = (state.user && state.user.username || '').toLowerCase();
+
+  container.innerHTML = users.map(u => {
+    const isAdmin = u.role === 'admin';
+    const isSelf = (u.username || '').toLowerCase() === currentUsername;
+    const userTicketCount = (state.tickets || []).filter(
+      t => t.status === 'active' && (t.ownerUsername || '').toLowerCase() === (u.username || '').toLowerCase()
+    ).length;
+
+    return `
+      <div class="admin-movie-card" style="gap: 10px;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+          <div style="min-width: 0;">
+            <div style="font-size: 13px; font-weight: 700; color: var(--text-primary);">
+              ${escapeHtml(u.name || u.username)} <span style="font-weight: 500; color: var(--text-secondary);">@${escapeHtml(u.username)}</span>
+            </div>
+            <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
+              ${escapeHtml(u.email)} · ${escapeHtml(u.phone)}
+            </div>
+            <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
+              Активных билетов: ${userTicketCount} · Привязанных карт: ${(u.cards && u.cards.length) || 0}
+            </div>
+          </div>
+          <span class="admin-status-badge ${isAdmin ? 'admin' : 'user'}">
+            ${isAdmin ? 'Администратор' : 'Зритель'}
+          </span>
+        </div>
+        <div class="admin-movie-actions" style="padding-top: 8px;">
+          ${isSelf
+            ? '<span style="font-size: 11px; color: var(--text-secondary); font-weight: 600;">Текущий аккаунт (вы)</span>'
+            : `<button type="button" class="admin-act-btn ${isAdmin ? 'danger' : 'accent'}" onclick="toggleUserAdminRole('${escapeHtml(u.username)}')">
+                 <span>${isAdmin ? 'Снять права администратора' : 'Назначить администратором'}</span>
+               </button>`
+          }
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function toggleUserAdminRole(targetUsername) {
+  if (!isCurrentUserAdmin()) {
+    showToast('Доступ разрешён только администратору');
+    return;
+  }
+
+  const currentUsername = (state.user && state.user.username || '').toLowerCase();
+  if ((targetUsername || '').toLowerCase() === currentUsername) {
+    showToast('Нельзя снять права администратора со своего аккаунта');
+    return;
+  }
+
+  const users = getUsersDatabase();
+  const user = users.find(u => (u.username || '').toLowerCase() === (targetUsername || '').toLowerCase());
+  if (!user) return;
+
+  if (user.role === 'admin') {
+    user.role = 'user';
+    user.permissions = ['book_tickets'];
+    showToast(`Права администратора сняты с аккаунта @${user.username}`);
+  } else {
+    user.role = 'admin';
+    user.permissions = ['admin_panel', 'manage_movies', 'manage_sessions', 'manage_users'];
+    showToast(`Аккаунту @${user.username} выданы права администратора`);
+  }
+
+  saveUsersDatabase(users);
+  renderAdminUsersList();
+}
+
+// Open Add / Edit Movie Modal
+function openAdminMovieModal(movieId = null) {
+  if (!isCurrentUserAdmin()) {
+    showToast('Доступ разрешён только администратору');
+    return;
+  }
+
+  const errEl = document.getElementById('adminMovieFormError');
+  if (errEl) errEl.classList.remove('visible');
+
+  const fileInput = document.getElementById('adminPosterFileInput');
+  if (fileInput) fileInput.value = '';
+  state.adminTempPosterDataUrl = '';
+
+  const isEdit = Boolean(movieId && MOVIES_DATA[movieId]);
+  document.getElementById('adminMovieModalTitle').textContent = isEdit ? 'Редактировать фильм' : 'Добавить фильм';
+  document.getElementById('adminMovieSaveBtn').textContent = isEdit ? 'Сохранить изменения' : 'Добавить в прокат';
+  document.getElementById('adminEditMovieId').value = isEdit ? movieId : '';
+
+  if (isEdit) {
+    const m = MOVIES_DATA[movieId];
+    document.getElementById('adminMovieTitle').value = m.title || '';
+    document.getElementById('adminMovieCategory').value = m.category || 'action';
+    document.getElementById('adminMovieAge').value = m.age || '16+';
+    document.getElementById('adminMovieGenre').value = m.genre || '';
+    document.getElementById('adminMovieRating').value = m.rating || '8.0';
+    document.getElementById('adminMovieDuration').value = m.duration || '2 ч 00 мин';
+    document.getElementById('adminMovieCinema').value = m.cinema || 'Руськино';
+    document.getElementById('adminMovieHall').value = m.hall || 'Зал 1';
+    document.getElementById('adminMovieFormat').value = m.format || '2D';
+    document.getElementById('adminMovieDate').value = (m.date || '17 ноября').split('·')[0].trim();
+    document.getElementById('adminMovieSessions').value = (m.sessions || ['18:00']).join(', ');
+    document.getElementById('adminMoviePrice').value = m.price || 1200;
+    document.getElementById('adminMovieVipPrice').value = m.vipPrice || 1600;
+    document.getElementById('adminMovieNightOnly').checked = Boolean(m.isNightOnly);
+    document.getElementById('adminMoviePosterUrl').value = m.thumb && !m.thumb.startsWith('data:') ? m.thumb : '';
+    if (m.thumb && m.thumb.startsWith('data:')) {
+      state.adminTempPosterDataUrl = m.thumb;
+    }
+    updateAdminPosterPreview(m.thumb || '');
+    document.getElementById('adminMovieTrailerUrl').value = m.trailerWatchUrl && !m.trailerWatchUrl.includes('/search/') ? m.trailerWatchUrl : '';
+    document.getElementById('adminMovieDirector').value = m.director || '';
+    document.getElementById('adminMovieCast').value = m.cast || '';
+    document.getElementById('adminMovieDesc').value = m.description || '';
+  } else {
+    document.getElementById('adminMovieTitle').value = '';
+    document.getElementById('adminMovieCategory').value = 'action';
+    document.getElementById('adminMovieAge').value = '16+';
+    document.getElementById('adminMovieGenre').value = '';
+    document.getElementById('adminMovieRating').value = '8.0';
+    document.getElementById('adminMovieDuration').value = '2 ч 00 мин';
+    document.getElementById('adminMovieCinema').value = 'Руськино';
+    document.getElementById('adminMovieHall').value = 'Зал 1';
+    document.getElementById('adminMovieFormat').value = '2D Dolby Atmos';
+    document.getElementById('adminMovieDate').value = '17 ноября';
+    document.getElementById('adminMovieSessions').value = '15:00, 18:30, 21:00';
+    document.getElementById('adminMoviePrice').value = 1200;
+    document.getElementById('adminMovieVipPrice').value = 1600;
+    document.getElementById('adminMovieNightOnly').checked = false;
+    document.getElementById('adminMoviePosterUrl').value = '';
+    updateAdminPosterPreview('');
+    document.getElementById('adminMovieTrailerUrl').value = '';
+    document.getElementById('adminMovieDirector').value = '';
+    document.getElementById('adminMovieCast').value = '';
+    document.getElementById('adminMovieDesc').value = '';
+  }
+
+  const modal = document.getElementById('adminMovieModal');
+  if (modal) modal.classList.add('open');
+}
+
+function onAdminCategoryChange(category) {
+  const nightCheck = document.getElementById('adminMovieNightOnly');
+  const sessionsEl = document.getElementById('adminMovieSessions');
+
+  if (category === 'horror') {
+    if (nightCheck) nightCheck.checked = true;
+    if (sessionsEl && sessionsEl.value.trim() === '15:00, 18:30, 21:00') {
+      sessionsEl.value = '23:15, 00:30, 01:45';
+    }
+  } else {
+    if (nightCheck) nightCheck.checked = false;
+    if (sessionsEl && sessionsEl.value.trim() === '23:15, 00:30, 01:45') {
+      sessionsEl.value = '15:00, 18:30, 21:00';
+    }
+  }
+}
+
+function onAdminAgeChange(age) {
+  // 18+ controls passport verification only; showtimes remain independent
+}
+
+function updateAdminPosterPreview(src) {
+  const box = document.getElementById('adminPosterPreviewBox');
+  if (!box) return;
+  const cleanSrc = (src || '').trim();
+  if (!cleanSrc) {
+    box.innerHTML = '<span>Нет фото</span>';
+    return;
+  }
+  box.innerHTML = `<img src="${escapeHtml(cleanSrc)}" alt="Превью постера" onerror="this.parentElement.innerHTML='<span>Ошибка URL</span>'">`;
+}
+
+// Compress uploaded poster to fit cleanly in localStorage
+function onAdminPosterFileSelect(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    const img = new Image();
+    img.onload = function() {
+      const maxWidth = 420;
+      const scale = img.width > maxWidth ? (maxWidth / img.width) : 1;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const compressed = canvas.toDataURL('image/jpeg', 0.82);
+      state.adminTempPosterDataUrl = compressed;
+      const urlInput = document.getElementById('adminMoviePosterUrl');
+      if (urlInput) urlInput.value = '';
+      updateAdminPosterPreview(compressed);
+      showToast('Постер загружен и подготовлен');
+    };
+    img.onerror = function() {
+      showToast('Не удалось прочитать изображение');
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function parseRutubeId(raw) {
+  if (!raw) return '';
+  const trimmed = raw.trim();
+  const match = trimmed.match(/([a-f0-9]{32})/i);
+  return match ? match[1].toLowerCase() : '';
+}
+
+function saveAdminMovie() {
+  if (!isCurrentUserAdmin()) {
+    showToast('Доступ разрешён только администратору');
+    return;
+  }
+
+  const errEl = document.getElementById('adminMovieFormError');
+  const showFormErr = (msg) => {
+    if (errEl) {
+      errEl.textContent = msg;
+      errEl.classList.add('visible');
+    }
+    showToast(msg);
+  };
+
+  const editId = document.getElementById('adminEditMovieId').value.trim();
+  const title = document.getElementById('adminMovieTitle').value.trim();
+  if (!title) {
+    showFormErr('Укажите название фильма');
+    document.getElementById('adminMovieTitle').focus();
+    return;
+  }
+
+  const category = document.getElementById('adminMovieCategory').value;
+  const age = document.getElementById('adminMovieAge').value;
+  const genre = document.getElementById('adminMovieGenre').value.trim() || 'Кино';
+  const ratingRaw = document.getElementById('adminMovieRating').value.trim().replace(',', '.');
+  const ratingNum = parseFloat(ratingRaw);
+  const rating = (!isNaN(ratingNum) && ratingNum >= 0 && ratingNum <= 10) ? ratingNum.toFixed(1) : '8.0';
+  const duration = document.getElementById('adminMovieDuration').value.trim() || '2 ч 00 мин';
+  const cinema = document.getElementById('adminMovieCinema').value;
+  const hall = document.getElementById('adminMovieHall').value.trim() || 'Зал 1';
+  const format = document.getElementById('adminMovieFormat').value;
+  const datePart = document.getElementById('adminMovieDate').value.trim() || '17 ноября';
+
+  const sessionsRaw = document.getElementById('adminMovieSessions').value;
+  const sessions = sessionsRaw.split(',').map(s => s.trim()).filter(Boolean);
+  if (sessions.length === 0) {
+    showFormErr('Укажите хотя бы одно время сеанса (например: 18:00, 20:30)');
+    return;
+  }
+
+  const price = Math.max(1, parseInt(document.getElementById('adminMoviePrice').value, 10) || 1000);
+  const vipPrice = Math.max(price, parseInt(document.getElementById('adminMovieVipPrice').value, 10) || (price + 400));
+  const isNightOnly = Boolean(document.getElementById('adminMovieNightOnly').checked);
+  const passportWarning = (age === '18+');
+
+  const posterUrlInput = document.getElementById('adminMoviePosterUrl').value.trim();
+  const existingMovie = editId ? MOVIES_DATA[editId] : null;
+  const finalThumb = posterUrlInput || state.adminTempPosterDataUrl || (existingMovie && existingMovie.thumb) || 'assets/poster-spiderman.png';
+  const finalPoster = posterUrlInput || state.adminTempPosterDataUrl || (existingMovie && existingMovie.poster) || finalThumb;
+
+  const trailerRaw = document.getElementById('adminMovieTrailerUrl').value.trim();
+  const rutubeId = parseRutubeId(trailerRaw);
+  let trailerEmbedUrl = '';
+  let trailerWatchUrl = `https://rutube.ru/search/?query=${encodeURIComponent(title + ' трейлер')}`;
+
+  if (rutubeId) {
+    trailerEmbedUrl = `https://rutube.ru/play/embed/${rutubeId}/`;
+    trailerWatchUrl = `https://rutube.ru/video/${rutubeId}/`;
+  } else if (existingMovie && !trailerRaw && existingMovie.trailerEmbedUrl) {
+    trailerEmbedUrl = existingMovie.trailerEmbedUrl;
+    trailerWatchUrl = existingMovie.trailerWatchUrl;
+  }
+
+  const director = document.getElementById('adminMovieDirector').value.trim() || 'Не указан';
+  const cast = document.getElementById('adminMovieCast').value.trim() || 'Уточняется';
+  const description = document.getElementById('adminMovieDesc').value.trim() ||
+    (passportWarning
+      ? `Показ фильма «${title}» категории 18+. Вход в кинозал строго при предъявлении оригинала паспорта РФ.`
+      : `Показ фильма «${title}» в кинотеатре ${cinema} (${format}).`);
+
+  const movieId = editId || ('movie_' + Date.now());
+  const existingStills = (existingMovie && existingMovie.stills && existingMovie.stills.length > 0 && !posterUrlInput && !state.adminTempPosterDataUrl)
+    ? existingMovie.stills
+    : [finalPoster];
+
+  MOVIES_DATA[movieId] = {
+    id: movieId,
+    title,
+    date: `${datePart} · ${sessions[0]}`,
+    sessions,
+    isNightOnly,
+    passportWarning,
+    cinema,
+    city: state.selectedCity || 'Владимир',
+    hall,
+    format,
+    price,
+    vipPrice,
+    rating,
+    age,
+    duration,
+    genre,
+    director,
+    cast,
+    description,
+    poster: finalPoster,
+    thumb: finalThumb,
+    category,
+    trailerEmbedUrl,
+    trailerWatchUrl,
+    stills: existingStills
+  };
+
+  if (!saveMoviesCatalog(MOVIES_DATA)) {
+    if (!editId) delete MOVIES_DATA[movieId];
+    return;
+  }
+
+  if (errEl) errEl.classList.remove('visible');
+  closeModal('adminMovieModal');
+  renderAllMovieCatalogViews();
+  showToast(editId ? `Фильм «${title}» обновлён` : `Фильм «${title}» добавлен в прокат`);
+}
+
+function setFeaturedMovieFromAdmin(movieId) {
+  if (!isCurrentUserAdmin() || !MOVIES_DATA[movieId]) return;
+  setFeaturedMovieId(movieId);
+  renderAllMovieCatalogViews();
+  showToast(`«${MOVIES_DATA[movieId].title}» установлен главным фильмом на витрине`);
+}
+
+function openAdminDeleteModal(movieId) {
+  if (!isCurrentUserAdmin() || !MOVIES_DATA[movieId]) return;
+  state.adminPendingDeleteMovieId = movieId;
+  const titleEl = document.getElementById('adminDeleteMovieTitle');
+  if (titleEl) titleEl.textContent = `«${MOVIES_DATA[movieId].title}»`;
+  const modal = document.getElementById('adminDeleteMovieModal');
+  if (modal) modal.classList.add('open');
+}
+
+function confirmDeleteAdminMovie() {
+  if (!isCurrentUserAdmin()) return;
+  const movieId = state.adminPendingDeleteMovieId;
+  if (!movieId || !MOVIES_DATA[movieId]) {
+    closeModal('adminDeleteMovieModal');
+    return;
+  }
+
+  const deletedTitle = MOVIES_DATA[movieId].title;
+  delete MOVIES_DATA[movieId];
+
+  if (getFeaturedMovieId() === movieId) {
+    const remaining = Object.keys(MOVIES_DATA);
+    setFeaturedMovieId(remaining[0] || '');
+  }
+  if (state.currentMovieId === movieId) {
+    const fallback = getFallbackMovie();
+    if (fallback) state.currentMovieId = fallback.id;
+  }
+
+  saveMoviesCatalog(MOVIES_DATA);
+  state.adminPendingDeleteMovieId = null;
+  closeModal('adminDeleteMovieModal');
+  renderAllMovieCatalogViews();
+  showToast(`Фильм «${deletedTitle}» удалён из проката`);
+}
+
+function resetMoviesCatalog() {
+  if (!isCurrentUserAdmin()) return;
+  MOVIES_DATA = cloneDefaultMovies();
+  setFeaturedMovieId('spiderman');
+  saveMoviesCatalog(MOVIES_DATA);
+  renderAllMovieCatalogViews();
+  showToast('Репертуар восстановлен к исходному списку');
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', () => {
+  // Sync initial user and DB
+  getUsersDatabase();
+  const initialUser = getInitialCurrentUser();
+  state.user = initialUser;
+  updateUserProfileUI();
+
+  // Render dynamic movies catalog (Hero, Home, Afisha, Search, Admin)
+  if (!MOVIES_DATA[state.currentMovieId]) {
+    const fb = getFallbackMovie();
+    if (fb) state.currentMovieId = fb.id;
+  }
+  renderAllMovieCatalogViews();
+
+  renderHallGrid();
+  updateBookingSummary();
+  renderTickets();
+  enableDragScroll('.draggable-scroll');
+  renderPaymentSavedCards();
+});

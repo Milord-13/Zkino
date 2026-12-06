@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZKino — Сервис покупки билетов в кино</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="phone-mode">
+
+  <!-- Top Reviewer Control Bar -->
+  <header class="view-switcher-bar">
+    <div class="view-switcher-left">
+      <span class="badge">ZKino</span>
+      <span class="bar-title">Билеты в кино · Онлайн сервис</span>
+    </div>
+    <div class="view-switcher-controls">
+      <!-- Dark / Light Theme Toggle -->
+      <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Переключить тему оформления">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        <span>Кино-тема</span>
+      </button>
+
+      <!-- View Mode Buttons -->
+      <button class="view-btn active" id="btnPhoneMode" onclick="setViewMode('phone')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="3" ry="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+        Мобильный (390px)
+      </button>
+      <button class="view-btn" id="btnFluidMode" onclick="setViewMode('fluid')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        Десктоп
+      </button>
+    </div>
+  </header>
+
+  <!-- Main App Shell -->
+  <main class="app-container" id="appContainer">
+    <div class="app-frame" id="appFrame">
+
+      <!-- Status Bar (Mobile iOS Style) -->
+      <div class="status-bar" id="statusBar">
+        <span>9:41</span>
+        <div class="status-bar-icons">
+          <!-- iOS Signal -->
+          <svg width="17" height="17" viewBox="0 0 17 17" fill="none">
+            <rect x="1" y="11" width="2.5" height="4" rx="0.5" fill="currentColor"/>
+            <rect x="5" y="8" width="2.5" height="7" rx="0.5" fill="currentColor"/>
+            <rect x="9" y="5" width="2.5" height="10" rx="0.5" fill="currentColor"/>
+            <rect x="13" y="2" width="2.5" height="13" rx="0.5" fill="currentColor"/>
+          </svg>
+          <!-- Wi-Fi -->
+          <svg width="17" height="17" viewBox="0 0 17 17" fill="none">
+            <path d="M8.5 13.5A1.5 1.5 0 1 0 8.5 10.5a1.5 1.5 0 0 0 0 3z" fill="currentColor"/>
+            <path d="M5.3 9.3a4.5 4.5 0 0 1 6.4 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M2.5 6.5a8.5 8.5 0 0 1 12 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <!-- Battery -->
+          <svg width="25" height="17" viewBox="0 0 25 17" fill="none">
+            <rect x="2" y="3.5" width="18" height="10" rx="3" stroke="currentColor" stroke-width="1.5"/>
+            <rect x="4.5" y="6" width="13" height="5" rx="1.5" fill="currentColor"/>
+            <path d="M22 6.5v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- App Header -->
+      <header class="app-header">
+        <div class="header-left">
+          <button class="header-back-btn" id="headerBackBtn" style="display: none;" onclick="navigateBack()" aria-label="Назад">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+          </button>
+          <a class="logo-text" onclick="navigateTo('home')">
+            <span class="logo-accent">Z</span>Kino
+          </a>
+
+          <!-- Desktop Navigation Menu -->
+          <nav class="desktop-nav">
+            <a class="desktop-nav-link active" data-tab="home" onclick="navigateTo('home')">Главная</a>
+            <a class="desktop-nav-link" data-tab="afisha" onclick="navigateTo('afisha')">Афиша</a>
+            <a class="desktop-nav-link" data-tab="tickets" onclick="navigateTo('tickets')">Мои билеты</a>
+            <a class="desktop-nav-link" data-tab="search" onclick="navigateTo('search')">Поиск</a>
+            <a class="desktop-nav-link" data-tab="profile" onclick="navigateTo('profile')">Профиль</a>
+            <a class="desktop-nav-link" data-tab="admin" id="desktopAdminLink" style="display: none;" onclick="navigateTo('admin')">Админ</a>
+          </nav>
+        </div>
+
+        <div class="header-right">
+          <!-- Admin Quick Entry Button (Visible ONLY for role === 'admin') -->
+          <button class="admin-header-btn" id="headerAdminBtn" style="display: none;" onclick="navigateTo('admin')" title="Панель администратора">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+            <span>Админ</span>
+          </button>
+
+          <!-- City Selector (Default: Владимир) -->
+          <div class="city-selector-wrap">
+            <button class="city-selector" onclick="toggleCityDropdown(event)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                <circle cx="12" cy="10" r="3"></circle>
+              </svg>
+              <span id="currentCityLabel">Владимир</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <div class="city-dropdown-menu" id="cityDropdown">
+              <button class="city-option active" onclick="selectCity('Владимир')">Владимир</button>
+              <button class="city-option" onclick="selectCity('Москва')">Москва</button>
+              <button class="city-option" onclick="selectCity('Санкт-Петербург')">Санкт-Петербург</button>
+              <button class="city-option" onclick="selectCity('Нижний Новгород')">Нижний Новгород</button>
+              <button class="city-option" onclick="selectCity('Иваново')">Иваново</button>
+              <button class="city-option" onclick="selectCity('Ковров')">Ковров</button>
+              <button class="city-option" onclick="selectCity('Казань')">Казань</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Content Views Section -->
+      <section class="content-scroll">
+
+        <!-- ==================== VIEW 1: ГЛАВНАЯ (HOME) ==================== -->
+        <article class="view-pane" id="view-home">
+          <!-- Category Filter Pills -->
+          <div class="categories-bar draggable-scroll">
+            <button class="filter-pill active" onclick="filterCategory('all', this)">Все</button>
+            <button class="filter-pill" onclick="filterCategory('horror', this)">Ужасы 18+</button>
+            <button class="filter-pill" onclick="filterCategory('night', this)">Ночные сеансы</button>
+            <button class="filter-pill" onclick="filterCategory('action', this)">Боевики</button>
+            <button class="filter-pill" onclick="filterCategory('comedy', this)">Комедии</button>
+            <button class="filter-pill" onclick="filterCategory('premiere', this)">Премьеры</button>
+          </div>
+
+          <!-- Date Selector Slider with Drag-to-scroll / Swipe -->
+          <div class="date-pills-bar draggable-scroll" id="datePillsBar" title="Зажмите и листайте влево/вправо">
+            <button class="date-pill active" onclick="selectDatePill('14 ноября', this)">
+              <span class="dp-day">ЧТ</span>
+              <span class="dp-num">14 ноя</span>
+            </button>
+            <button class="date-pill" onclick="selectDatePill('15 ноября', this)">
+              <span class="dp-day">ПТ</span>
+              <span class="dp-num">15 ноя</span>
+            </button>
+            <button class="date-pill" onclick="selectDatePill('16 ноября', this)">
+              <span class="dp-day">СБ</span>
+              <span class="dp-num">16 ноя</span>
+            </button>
+            <button class="date-pill" onclick="selectDatePill('17 ноября', this)">
+              <span class="dp-day">ВС</span>
+              <span class="dp-num">17 ноя</span>
+            </button>
+            <button class="date-pill" onclick="selectDatePill('18 ноября', this)">
+              <span class="dp-day">ПН</span>
+              <span class="dp-num">18 ноя</span>
+            </button>
+            <button class="date-pill" onclick="selectDatePill('19 ноября', this)">
+              <span class="dp-day">ВТ</span>
+              <span class="dp-num">19 ноя</span>
+            </button>
+            <button class="date-pill" onclick="selectDatePill('20 ноября', this)">
+              <span class="dp-day">СР</span>
+              <span class="dp-num">20 ноя</span>
+            </button>
+            <button class="date-pill" onclick="selectDatePill('21 ноября', this)">
+              <span class="dp-day">ЧТ</span>
+              <span class="dp-num">21 ноя</span>
+            </button>
+            <button class="date-pill" onclick="selectDatePill('22 ноября', this)">
+              <span class="dp-day">ПТ</span>
+              <span class="dp-num">22 ноя</span>
+            </button>
+            <button class="date-pill" onclick="selectDatePill('23 ноября', this)">
+              <span class="dp-day">СБ</span>
+              <span class="dp-num">23 ноя</span>
+            </button>
+            <button class="date-pill" onclick="selectDatePill('24 ноября', this)">
+              <span class="dp-day">ВС</span>
+              <span class="dp-num">24 ноя</span>
+            </button>
+          </div>
+
+          <!-- Featured Movie Hero Banner (Dynamically Rendered) -->
+          <div class="featured-card" id="homeFeaturedCard"></div>
+
+          <!-- Recommended Section (Сейчас в кино) -->
+          <div class="events-section" id="homeEventsSection">
+            <div class="events-header-row">
+              <h3 class="events-section-title">Сейчас в кино</h3>
+              <a class="see-all-link" id="homeSeeAllLink" onclick="navigateTo('afisha')">Вся афиша (8 фильмов) →</a>
+            </div>
+
+            <div class="events-list" id="homeMoviesList">
+              <!-- Rendered dynamically by renderAllMovieCatalogViews() -->
+            </div>
+          </div>
+        </article>
+
+        <!-- ==================== VIEW 2: АФИША (AFISHA) ==================== -->
+        <article class="view-pane" id="view-afisha" style="display: none;">
+          <h1 class="section-title">Афиша кино</h1>
+          <p class="section-desc">Все сеансы в кинотеатрах Владимира. Выберите сеанс и формат просмотра.</p>
+
+          <!-- Format Filters -->
+          <div class="categories-bar draggable-scroll" style="margin-bottom: 12px;">
+            <button class="format-pill active" onclick="selectFormatPill('Все', this)">Все форматы</button>
+            <button class="format-pill" onclick="selectFormatPill('18+', this)">Ужасы 18+</button>
+            <button class="format-pill" onclick="selectFormatPill('Ночной', this)">Ночные сеансы</button>
+            <button class="format-pill" onclick="selectFormatPill('IMAX 3D', this)">IMAX 3D</button>
+            <button class="format-pill" onclick="selectFormatPill('2D', this)">2D</button>
+            <button class="format-pill" onclick="selectFormatPill('VIP Зал', this)">VIP залы</button>
+          </div>
+
+          <div class="events-section">
+            <div class="events-count" id="afishaEventsCount">Ближайшие сеансы · 8 фильмов</div>
+            <div class="events-list" id="afishaList">
+              <!-- Rendered dynamically by renderAllMovieCatalogViews() -->
+            </div>
+          </div>
+        </article>
+
+        <!-- ==================== VIEW 3: ВЫБОР МЕСТ (04 · ПОКУПКА БИЛЕТА) ==================== -->
+        <article class="view-pane" id="view-booking" style="display: none;">
+          <h1 class="section-title">Выбор мест</h1>
+          <p class="section-desc">Нажмите на кресла, чтобы выбрать или отменить место.</p>
+
+          <!-- 18+ Passport Warning Banner (shown dynamically) -->
+          <div class="passport-warning-banner" id="bookingPassportWarning" style="display: none;">
+            <div class="passport-warning-icon">!</div>
+            <div>
+              <div class="passport-warning-title">
+                <span>Возрастное ограничение 18+</span>
+                <span class="badge-18-plus">18+</span>
+              </div>
+              <div class="passport-warning-desc">
+                Внимание: фильм строго для совершеннолетних зрителей. <b>Обязательно возьмите оригинал паспорта РФ</b> для подтверждения возраста контролёру перед входом в зал. Лица младше 18 лет в кинозал не допускаются.
+              </div>
+            </div>
+          </div>
+
+          <!-- Order Summary Card -->
+          <div class="order-summary-card">
+            <div class="order-movie-row">
+              <div class="event-thumb">
+                <img id="bookingMovieThumb" src="assets/poster-avengers-endgame.png" alt="Афиша фильма">
+              </div>
+              <div class="event-card-info">
+                <span class="event-date" id="bookingMovieDate">14 ноября · 20:00</span>
+                <h3 class="event-name" id="bookingMovieTitle">Мстители: финал</h3>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                  <span class="event-cinema" id="bookingMovieCinema">Руськино · Зал 1</span>
+                  <span class="format-badge-mini" id="bookingMovieFormat">3D Laser</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Session Time Pills Selector -->
+            <div class="booking-sessions-wrap" id="bookingSessionsWrap">
+              <div class="sessions-heading">
+                <span>Время сеанса</span>
+                <span id="bookingSessionModeNote" style="color: var(--text-secondary); font-size: 11px;">Выбор времени</span>
+              </div>
+              <div class="session-pills-row" id="bookingSessionPills">
+                <!-- Dynamically populated session pills -->
+              </div>
+            </div>
+
+            <div class="order-divider"></div>
+            <div class="order-seat-info" id="bookingSeatLabel">Зал 1 · Ряд 5 · Место 7, Место 8 (VIP)</div>
+          </div>
+
+          <!-- Interactive Cinema Hall Map (Figma Node 38:2 with Realistic Armchairs) -->
+          <div class="hall-container">
+            <div class="hall-header">
+              <span class="hall-header-title">Схема кинозала</span>
+              <span class="hall-header-seat" id="hallHeaderSeat">Ряд 5 · Места 7, 8</span>
+            </div>
+
+            <!-- Curved Cinematic Screen with Perspective Glow -->
+            <div class="hall-screen-bar-wrap">
+              <div class="hall-screen-glow"></div>
+              <div class="hall-screen-curve"></div>
+              <span class="hall-screen-label">ЭКРАН</span>
+            </div>
+
+            <!-- Hall Legend -->
+            <div class="hall-legend">
+              <div class="legend-item">
+                <span class="legend-seat-icon free">
+                  <svg viewBox="0 0 32 30" width="16" height="15"><path d="M6 3 a3 3 0 0 1 3-3 h14 a3 3 0 0 1 3 3 v13 a2 2 0 0 1-2 2 h-16 a2 2 0 0 1-2-2 z" fill="#DED8CD"/><path d="M5 14 a2 2 0 0 1 2-2 h18 a2 2 0 0 1 2 2 v10 a3 3 0 0 1-3 3 h-16 a3 3 0 0 1-3-3 z" fill="#ECE6DB"/></svg>
+                </span>
+                <span>Стандарт</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-seat-icon vip">
+                  <svg viewBox="0 0 32 30" width="16" height="15"><path d="M6 3 a3 3 0 0 1 3-3 h14 a3 3 0 0 1 3 3 v13 a2 2 0 0 1-2 2 h-16 a2 2 0 0 1-2-2 z" fill="#E7D3A6"/><path d="M5 14 a2 2 0 0 1 2-2 h18 a2 2 0 0 1 2 2 v10 a3 3 0 0 1-3 3 h-16 a3 3 0 0 1-3-3 z" fill="#F2E6C9"/></svg>
+                </span>
+                <span>VIP (Ряд 5)</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-seat-icon selected">
+                  <svg viewBox="0 0 32 30" width="16" height="15"><path d="M6 3 a3 3 0 0 1 3-3 h14 a3 3 0 0 1 3 3 v13 a2 2 0 0 1-2 2 h-16 a2 2 0 0 1-2-2 z" fill="#23272B"/><path d="M5 14 a2 2 0 0 1 2-2 h18 a2 2 0 0 1 2 2 v10 a3 3 0 0 1-3 3 h-16 a3 3 0 0 1-3-3 z" fill="#2F3338"/></svg>
+                </span>
+                <span>Выбрано</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-seat-icon taken">
+                  <svg viewBox="0 0 32 30" width="16" height="15"><path d="M6 3 a3 3 0 0 1 3-3 h14 a3 3 0 0 1 3 3 v13 a2 2 0 0 1-2 2 h-16 a2 2 0 0 1-2-2 z" fill="#CCC5B8"/><path d="M5 14 a2 2 0 0 1 2-2 h18 a2 2 0 0 1 2 2 v10 a3 3 0 0 1-3 3 h-16 a3 3 0 0 1-3-3 z" fill="#CCC5B8"/></svg>
+                </span>
+                <span>Занято</span>
+              </div>
+            </div>
+
+            <!-- Seat Grid -->
+            <div class="seat-grid" id="seatGrid">
+              <!-- Rendered dynamically as SVG armchairs by renderHallGrid() -->
+            </div>
+          </div>
+
+          <!-- Price Calculation -->
+          <div class="price-breakdown">
+            <div class="price-row">
+              <span class="price-label" id="bookingTicketCountLabel">2 билета (VIP)</span>
+              <span class="price-value" id="bookingTicketPrice">4 400 ₽</span>
+            </div>
+            <div class="price-row total">
+              <span>Итого к оплате</span>
+              <span class="price-value" id="bookingTotalPrice">4 400 ₽</span>
+            </div>
+            <span class="price-note">Без скрытых комиссий и доплат</span>
+          </div>
+
+          <button class="btn-primary" id="bookingPayBtn" onclick="proceedToPayment()">
+            <span id="bookingPayBtnText">Перейти к оплате · 4 400 ₽</span>
+          </button>
+          <p class="helper-text">Оплата банковской картой или через СБП без комиссии.</p>
+        </article>
+
+        <!-- ==================== VIEW 4: ОПЛАТА ЗАКАЗА (05) ==================== -->
+        <article class="view-pane" id="view-payment" style="display: none;">
+          <h1 class="section-title">Оплата заказа</h1>
+
+          <!-- Compact Order Card -->
+          <div class="order-summary-card">
+            <div class="event-card-info">
+              <span class="event-date" id="payMovieDate">14 ноября · 20:00</span>
+              <h3 class="event-name" id="payMovieTitle">Мстители: финал</h3>
+              <span class="event-cinema" id="payMovieCinema">Руськино · Зал 1</span>
+            </div>
+            <div class="order-seat-info" id="paySeatLabel">Зал 1 · Ряд 5 · Место 7, Место 8 (VIP)</div>
+            <div class="price-row" style="font-weight: 600;">
+              <span style="font-size: 13px; color: var(--text-secondary); font-weight: 400;">Сумма к оплате</span>
+              <span id="payAmount" style="font-size: 18px; color: var(--text-primary); font-weight: 700;">4 400 ₽</span>
+            </div>
+          </div>
+
+          <!-- 18+ Passport Warning Banner in Payment -->
+          <div class="passport-warning-banner" id="paymentPassportWarning" style="display: none;">
+            <div class="passport-warning-icon">!</div>
+            <div>
+              <div class="passport-warning-title">
+                <span>Возрастное ограничение 18+</span>
+                <span class="badge-18-plus">18+</span>
+              </div>
+              <div class="passport-warning-desc">
+                Билет оформляется на фильм категории 18+. <b>Обязательно возьмите с собой паспорт РФ</b> для подтверждения возраста контролёру на входе в зал. Лица младше 18 лет в зал не допускаются.
+              </div>
+            </div>
+          </div>
+
+          <!-- Payment Methods Segmented Switcher (Card vs SBP) -->
+          <div class="payment-tabs-bar">
+            <button class="pay-tab-btn active" id="tabPayCard" onclick="switchPaymentMethod('card')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+              <span>Банковская карта</span>
+            </button>
+            <button class="pay-tab-btn" id="tabPaySbp" onclick="switchPaymentMethod('sbp')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span>СБП перевод</span>
+            </button>
+          </div>
+
+          <!-- PANEL 1: Оплата банковской картой -->
+          <div id="panelPayCard" class="payment-panel">
+            <!-- Saved Cards Quick Selector -->
+            <div class="pay-saved-cards-wrap" id="paymentSavedCardsSection">
+              <label class="form-label">Привязанные карты</label>
+              <div id="paymentSavedCardsList">
+                <!-- Dynamically rendered saved cards + 'Ввести новую карту' -->
+              </div>
+            </div>
+
+            <!-- Interactive Realistic Credit Card Preview -->
+            <div class="credit-card-mockup" id="cardMockupWrap">
+              <div class="card-chip-row">
+                <div class="card-chip"></div>
+                <div class="card-contactless">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 16.5a5 5 0 0 1 0-7"/><path d="M12 19a8.5 8.5 0 0 0 0-14"/><path d="M15.5 21.5a12 12 0 0 0 0-19"/></svg>
+                </div>
+                <div class="card-brand" id="cardMockBrand">МИР</div>
+              </div>
+
+              <div class="card-number-display" id="cardMockNumber">•••• •••• •••• ••••</div>
+
+              <div class="card-details-row">
+                <div>
+                  <div class="card-label">Владелец</div>
+                  <div class="card-holder-display" id="cardMockHolder">CARD HOLDER</div>
+                </div>
+                <div>
+                  <div class="card-label">Срок</div>
+                  <div class="card-expiry-display" id="cardMockExpiry">••/••</div>
+                </div>
+                <div>
+                  <div class="card-label">К оплате</div>
+                  <div class="card-total-display" id="cardMockTotal">4 400 ₽</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card Input Fields -->
+            <div id="manualCardInputsWrap">
+              <div class="form-group">
+                <label class="form-label" for="cardInputNumber">Номер карты</label>
+                <div class="form-input-wrap">
+                  <input type="text" id="cardInputNumber" placeholder="4276 3800 1234 5678" maxlength="19" inputmode="numeric" oninput="onCardNumberInput(this)">
+                  <span class="input-card-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                  </span>
+                </div>
+              </div>
+
+              <div class="card-row-two-col">
+                <div class="form-group">
+                  <label class="form-label" for="cardInputExpiry">Срок действия</label>
+                  <div class="form-input-wrap">
+                    <input type="text" id="cardInputExpiry" placeholder="ММ/ГГ" maxlength="5" inputmode="numeric" oninput="onCardExpiryInput(this)">
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="cardInputCvc">CVC / CVV</label>
+                  <div class="form-input-wrap">
+                    <input type="password" id="cardInputCvc" placeholder="•••" maxlength="3" inputmode="numeric" autocomplete="cc-csc" oninput="onCardCvcInput(this)">
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="cardInputHolder">Имя на карте (только латиницей)</label>
+                <div class="form-input-wrap">
+                  <input type="text" id="cardInputHolder" placeholder="IVAN IVANOV" maxlength="24" oninput="onCardHolderInput(this)">
+                </div>
+                <div class="form-error-msg" id="cardHolderErrorMsg">Имя на карте должно быть строго латиницей (A-Z)</div>
+              </div>
+
+              <div class="checkbox-row">
+                <input type="checkbox" id="saveCardCheckbox" checked>
+                <label for="saveCardCheckbox">Сохранить карту в профиле для покупок</label>
+              </div>
+            </div>
+
+            <button class="btn-primary" id="btnSubmitCard" onclick="submitCardPayment()">
+              Оплатить картой <span id="payCardBtnAmount">4 400 ₽</span>
+            </button>
+          </div>
+
+          <!-- PANEL 2: Оплата через СБП -->
+          <div id="panelPaySbp" class="payment-panel" style="display: none;">
+            <div class="sbp-intro-card">
+              <div class="sbp-badge-tag">СБП · Система быстрых платежей</div>
+              <p class="sbp-desc">Оплата без ввода данных карты. Деньги списываются напрямую с вашего банковского счёта через официальное приложение.</p>
+              
+              <div class="sbp-banks-row">
+                <div class="bank-pill active">Т-Банк</div>
+                <div class="bank-pill">СберБанк</div>
+                <div class="bank-pill">ВТБ</div>
+                <div class="bank-pill">Альфа-Банк</div>
+              </div>
+            </div>
+
+            <button class="btn-primary" id="btnSubmitSbp" onclick="submitSbpPayment()" style="background-color: #107c41;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Оплатить через СБП</span> <span id="paySbpBtnAmount">4 400 ₽</span>
+            </button>
+          </div>
+
+          <!-- SEPARATE DEDICATED BUTTON FOR QR-CODE PAYMENT -->
+          <div class="separate-qr-block">
+            <button class="btn-secondary qr-open-btn" onclick="openPaymentQrModal()">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+                <line x1="7" y1="7" x2="7.01" y2="7"/><line x1="17" y1="17" x2="17.01" y2="17"/><line x1="7" y1="17" x2="7.01" y2="17"/><line x1="17" y1="17" x2="17.01" y2="17"/>
+              </svg>
+              <span>Открыть QR-код для оплаты</span>
+            </button>
+            <span class="qr-btn-hint">Отсканируйте код в приложении любого банка</span>
+          </div>
+        </article>
+
+        <!-- ==================== VIEW 5: НЕУДАЧНАЯ ОПЛАТА (05а) ==================== -->
+        <article class="view-pane" id="view-payment-failed" style="display: none;">
+          <h1 class="section-title">Оплата не прошла</h1>
+          <p class="section-desc">К сожалению, банк отклонил транзакцию или время ожидания истекло.</p>
+
+          <div class="alert-box error">
+            <div class="alert-icon">✕</div>
+            <div class="alert-content">
+              <div class="alert-title">Ошибка авторизации платежа</div>
+              <p class="alert-desc">Средства не были списаны. Вы можете повторить оплату другой картой или через СБП.</p>
+            </div>
+          </div>
+
+          <button class="btn-primary" onclick="navigateTo('payment')">
+            Повторить оплату
+          </button>
+          <div style="margin-top: 12px; width: 100%;">
+            <button class="btn-secondary" onclick="navigateTo('booking')">
+              Вернуться к выбору мест
+            </button>
+          </div>
+        </article>
+
+        <!-- ==================== VIEW 6: УСПЕШНАЯ ОПЛАТА (06) ==================== -->
+        <article class="view-pane" id="view-payment-success" style="display: none;">
+          <h1 class="section-title">Успешно оплачено</h1>
+
+          <div class="alert-box success">
+            <div class="alert-icon">✓</div>
+            <div class="alert-content">
+              <div class="alert-title">Билеты готовы к показу</div>
+              <p class="alert-desc">Каждый билет сохранён в вашем аккаунте. Копии также отправлены на ваш email.</p>
+            </div>
+          </div>
+
+          <!-- 18+ Passport Warning Banner on Success -->
+          <div class="passport-warning-banner" id="successPassportWarning" style="display: none;">
+            <div class="passport-warning-icon">!</div>
+            <div>
+              <div class="passport-warning-title">
+                <span>Возьмите с собой паспорт РФ</span>
+                <span class="badge-18-plus">18+</span>
+              </div>
+              <div class="passport-warning-desc">
+                Фильм имеет возрастное ограничение 18+. На входе в кинозал контролёр обязательно проверит ваш паспорт для подтверждения возраста.
+              </div>
+            </div>
+          </div>
+
+          <!-- Order Summary Card -->
+          <div class="order-summary-card">
+            <div class="order-movie-row">
+              <div class="event-thumb">
+                <img id="successMovieThumb" src="assets/poster-avengers-endgame.png" alt="Афиша фильма">
+              </div>
+              <div class="event-card-info">
+                <span class="event-date" id="successMovieDate">14 ноября · 20:00</span>
+                <h3 class="event-name" id="successMovieTitle">Мстители: финал</h3>
+                <span class="event-cinema" id="successMovieCinema">Руськино · Зал 1</span>
+              </div>
+            </div>
+            <div class="order-divider"></div>
+            <div class="order-seat-info" id="successSeatLabel">Зал 1 · Ряд 5 · Место 7, Место 8 (VIP)</div>
+          </div>
+
+          <!-- Price Paid -->
+          <div class="price-breakdown">
+            <div class="price-row">
+              <span class="price-label" id="successTicketCount">2 билета</span>
+              <span class="price-value" id="successTicketPrice">4 400 ₽</span>
+            </div>
+            <div class="price-row total">
+              <span>Оплачено</span>
+              <span class="price-value" id="successTotalPrice">4 400 ₽</span>
+            </div>
+            <span class="price-note" id="successPaymentMethod">Оплачено через: Банковская карта</span>
+          </div>
+
+          <button class="btn-primary" onclick="navigateTo('tickets')">
+            Открыть мои билеты
+          </button>
+        </article>
+
+        <!-- ==================== VIEW 7: МОИ БИЛЕТЫ (07 · SEPARATE TABS & MULTI-TICKET) ==================== -->
+        <article class="view-pane" id="view-tickets" style="display: none;">
+          <h1 class="section-title">Мои билеты</h1>
+
+          <!-- Account Status Box -->
+          <div class="account-badge-card" id="ticketsAccountBadge">
+            <div class="account-badge-title">Вход выполнен: Александр</div>
+            <div class="account-badge-sub">+7 (999) 123-45-67 · alexander@example.com</div>
+          </div>
+
+          <!-- Sub-Tabs: Active Tickets vs Cancelled Tickets (Separated per user request) -->
+          <div class="tickets-tabs-nav" id="ticketsTabsNav">
+            <button class="tickets-tab-btn active" id="tabTicketsActive" onclick="switchTicketsTab('active')">
+              <span>Активные билеты</span>
+              <span class="tab-badge" id="badgeTicketsActive">2</span>
+            </button>
+            <button class="tickets-tab-btn" id="tabTicketsCancelled" onclick="switchTicketsTab('cancelled')">
+              <span>История и отмены</span>
+              <span class="tab-badge" id="badgeTicketsCancelled">0</span>
+            </button>
+          </div>
+
+          <!-- GUEST LOCK SCREEN (Shown when logged out) -->
+          <div class="tickets-guest-locked" id="ticketsGuestLocked" style="display: none;">
+            <div class="guest-lock-icon">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </div>
+            <h3 class="guest-lock-title">Требуется вход в аккаунт</h3>
+            <p class="guest-lock-desc">
+              Чтобы просмотреть купленные билеты и показать QR-код на входе в зал, пожалуйста, войдите в личный кабинет.
+            </p>
+            <button class="btn-primary" onclick="openAuthModal('login')" style="max-width: 280px; margin: 0 auto;">
+              Войти в аккаунт
+            </button>
+
+            <!-- Neat Email Ticket Notice per user request -->
+            <div class="tickets-email-hint">
+              <div class="email-hint-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+              </div>
+              <div class="email-hint-text">
+                <strong>Билеты также отправлены на вашу почту</strong>
+                <span>Электронные билеты и фискальный чек приходят на адрес электронной почты, указанный при покупке. Вы можете открыть и показать билет контролеру прямо из входящего письма.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Container for Individual Ticket Cards (Populated dynamically) -->
+          <div id="ticketsContainer" class="events-list">
+            <!-- Dynamically populated by renderTickets() in app.js -->
+          </div>
+        </article>
+
+        <!-- ==================== VIEW 8: ПОИСК ==================== -->
+        <article class="view-pane" id="view-search" style="display: none;">
+          <h1 class="section-title">Поиск</h1>
+
+          <!-- Search Bar -->
+          <div class="search-input-wrap">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="searchInput" placeholder="Поиск фильма, актера, кинотеатра..." oninput="onSearchInput(this.value)">
+            <button class="search-clear-btn" id="searchClearBtn" onclick="clearSearch()" aria-label="Очистить" style="display: none;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Search Results Header -->
+          <div class="events-count" id="searchResultCount">Найдено 8 событий</div>
+
+          <!-- Search Results Grid -->
+          <div class="events-list" id="searchResultsList"></div>
+
+          <!-- Quick Search Tags -->
+          <div style="margin-top: 24px;">
+            <h2 class="events-section-title">Быстрый подбор</h2>
+            <div class="categories-bar draggable-scroll">
+              <button class="filter-pill" onclick="applySearchTag('кино')">Все фильмы</button>
+              <button class="filter-pill" onclick="applySearchTag('русское')">Русское кино</button>
+              <button class="filter-pill" onclick="applySearchTag('на выходных')">Сеансы на выходных</button>
+              <button class="filter-pill" onclick="applySearchTag('мстители')">Мстители</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- ==================== VIEW 9: ПРОФИЛЬ ==================== -->
+        <article class="view-pane" id="view-profile" style="display: none;">
+          <h1 class="section-title">Личный кабинет</h1>
+
+          <!-- Profile Card -->
+          <div class="profile-card">
+            <div class="profile-avatar-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            </div>
+            <div>
+              <h2 class="featured-title" id="profileHeaderName">Привет, Bobka!</h2>
+              <p class="section-desc" id="profileHeaderDesc" style="margin-bottom: 0;">
+                +7 (999) 000-00-01 · bobka.admin@zkino.ru
+              </p>
+            </div>
+
+            <!-- Compact Account Summary Stats -->
+            <div class="profile-stats-row">
+              <div class="profile-stat-pill" onclick="navigateTo('tickets')">
+                <span class="profile-stat-val" id="profileTicketsCount">2</span>
+                <span class="profile-stat-label">Активных билетов</span>
+              </div>
+              <div class="profile-stat-pill" onclick="openMyCardsModal()">
+                <span class="profile-stat-val" id="profileCardsCountStat">2</span>
+                <span class="profile-stat-label">Привязанных карт</span>
+              </div>
+            </div>
+
+            <div style="display: flex; justify-content: center; gap: 16px;">
+              <a class="form-text-link" onclick="navigateTo('tickets')">Мои билеты</a>
+              <span style="color: var(--border-color);">·</span>
+              <a class="form-text-link" id="authActionLink" onclick="handleLogout()">Выйти из аккаунта</a>
+            </div>
+          </div>
+
+          <!-- Profile Menu -->
+          <div class="profile-menu-list">
+            <!-- Admin Panel Entry (Shown ONLY for role === 'admin') -->
+            <button class="profile-menu-item admin-entry-btn" id="profileAdminBtn" style="display: none;" onclick="navigateTo('admin')">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>Панель администратора</span>
+              <span class="admin-role-pill">ADMIN</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+
+            <button class="profile-menu-item" onclick="openEditProfileModal()">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              <span>Личные данные и пароль</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+
+            <button class="profile-menu-item" onclick="openMyCardsModal()">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+              <span>Мои банковские карты</span>
+              <span class="menu-count-badge" id="profileCardsBadge">2</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+
+            <button class="profile-menu-item" onclick="openAuthModal('login')">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+              <span>Сменить аккаунт</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+
+            <button class="profile-menu-item" onclick="openAuthModal('register')">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+              <span>Создать новый аккаунт</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+
+            <button class="profile-menu-item" onclick="showToast('Поддержка ZKino: 8 (800) 555-35-35')">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              <span>Помощь с билетами и возвратом</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+
+            <button class="profile-menu-item" onclick="showToast('Кинотеатр «Руськино», г. Владимир, Суздальский пр-т, 8')">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+              <span>Адреса кинотеатров во Владимире</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+          </div>
+        </article>
+
+        <!-- ==================== VIEW 10: АДМИН-ПАНЕЛЬ (ONLY FOR ADMIN ROLE) ==================== -->
+        <article class="view-pane" id="view-admin" style="display: none;">
+          <div class="admin-top-bar">
+            <div>
+              <h1 class="section-title" style="margin-bottom: 2px;">Админ-панель</h1>
+              <p class="section-desc" style="margin-bottom: 0;">Управление репертуаром, сеансами и заказами кинотеатра</p>
+            </div>
+            <button class="btn-primary admin-add-btn" onclick="openAdminMovieModal()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              <span>Добавить фильм</span>
+            </button>
+          </div>
+
+          <!-- KPI Analytics Cards -->
+          <div class="admin-kpi-grid">
+            <div class="admin-kpi-card">
+              <span class="admin-kpi-label">Фильмов в прокате</span>
+              <span class="admin-kpi-val" id="adminKpiMovies">8</span>
+            </div>
+            <div class="admin-kpi-card">
+              <span class="admin-kpi-label">Всего сеансов</span>
+              <span class="admin-kpi-val" id="adminKpiSessions">30</span>
+            </div>
+            <div class="admin-kpi-card">
+              <span class="admin-kpi-label">Фильмов 18+</span>
+              <span class="admin-kpi-val danger" id="adminKpiNight">3</span>
+            </div>
+            <div class="admin-kpi-card">
+              <span class="admin-kpi-label">Выручка (активные)</span>
+              <span class="admin-kpi-val accent" id="adminKpiRevenue">4 400 ₽</span>
+            </div>
+          </div>
+
+          <!-- Admin Section Tabs -->
+          <div class="admin-tabs-nav">
+            <button class="admin-tab-btn active" id="adminTabMovies" onclick="switchAdminTab('movies')">Репертуар</button>
+            <button class="admin-tab-btn" id="adminTabTickets" onclick="switchAdminTab('tickets')">Билеты</button>
+            <button class="admin-tab-btn" id="adminTabUsers" onclick="switchAdminTab('users')">Аккаунты</button>
+          </div>
+
+          <!-- TAB 1: MOVIES CATALOG CMS -->
+          <div id="adminPanelMovies">
+            <div class="admin-toolbar">
+              <div class="admin-search-box">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="adminMovieSearch" placeholder="Поиск по названию, залу или жанру..." oninput="renderAdminMoviesList()">
+              </div>
+              <div class="admin-filter-chips">
+                <button class="admin-chip active" data-age="all" onclick="setAdminAgeFilter('all', this)">Все</button>
+                <button class="admin-chip" data-age="18+" onclick="setAdminAgeFilter('18+', this)">18+</button>
+                <button class="admin-chip" data-age="16+" onclick="setAdminAgeFilter('16+', this)">16+</button>
+                <button class="admin-chip" data-age="12+" onclick="setAdminAgeFilter('12+', this)">12+</button>
+                <button class="admin-chip" data-age="6+" onclick="setAdminAgeFilter('6+', this)">6+</button>
+              </div>
+            </div>
+
+            <div class="admin-movies-list" id="adminMoviesList">
+              <!-- Populated dynamically by renderAdminMoviesList() -->
+            </div>
+
+            <div class="admin-reset-row">
+              <button class="btn-text-link" onclick="resetMoviesCatalog()">
+                Сбросить репертуар к исходному списку
+              </button>
+            </div>
+          </div>
+
+          <!-- TAB 2: TICKETS / ORDERS LEDGER -->
+          <div id="adminPanelTickets" style="display: none;">
+            <div class="admin-movies-list" id="adminTicketsList">
+              <!-- Populated dynamically by renderAdminTicketsList() -->
+            </div>
+          </div>
+
+          <!-- TAB 3: REGISTERED USERS & ROLES -->
+          <div id="adminPanelUsers" style="display: none;">
+            <div class="admin-movies-list" id="adminUsersList">
+              <!-- Populated dynamically by renderAdminUsersList() -->
+            </div>
+          </div>
+        </article>
+
+      </section>
+
+      <!-- Bottom Navigation Bar (Mobile 390px View) -->
+      <nav class="bottom-nav">
+        <!-- Главная -->
+        <button class="nav-item active" data-nav="home" onclick="navigateTo('home')">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+          <span>Главная</span>
+        </button>
+
+        <!-- Афиша -->
+        <button class="nav-item" data-nav="afisha" onclick="navigateTo('afisha')">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span>Афиша</span>
+        </button>
+
+        <!-- Билеты -->
+        <button class="nav-item" data-nav="tickets" onclick="navigateTo('tickets')">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+            <circle cx="2" cy="12" r="2" fill="currentColor"></circle>
+            <circle cx="22" cy="12" r="2" fill="currentColor"></circle>
+            <line x1="9" y1="6" x2="9" y2="18" stroke-dasharray="2 2"></line>
+          </svg>
+          <span>Билеты</span>
+        </button>
+
+        <!-- Поиск -->
+        <button class="nav-item" data-nav="search" onclick="navigateTo('search')">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <span>Поиск</span>
+        </button>
+
+        <!-- Профиль -->
+        <button class="nav-item" data-nav="profile" onclick="navigateTo('profile')">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <span>Профиль</span>
+        </button>
+      </nav>
+
+      <!-- Home Indicator Line (iOS) -->
+      <div class="home-bottom-indicator"></div>
+
+    </div>
+  </main>
+
+  <!-- ==================== MODAL 1: QR-КОД БИЛЕТА (Figma 08) ==================== -->
+  <div class="modal-overlay" id="qrModal" onclick="closeModalOnOverlay(event, 'qrModal')">
+    <div class="modal-window">
+      <h2 class="modal-title">QR-код билета</h2>
+      <p class="modal-desc">Покажите код контролеру при входе в кинозал.</p>
+
+      <div style="display: flex; justify-content: center; margin: 12px 0;">
+        <img src="assets/qr-ticket.png" alt="Демо QR билета" style="width: 200px; height: 200px; border-radius: 8px; border: 1px solid var(--border-color);">
+      </div>
+
+      <div style="font-size: 16px; font-weight: 700; color: var(--text-primary); text-align: center;" id="modalQrMovieTitle">Мстители: финал</div>
+      <div style="font-size: 13px; color: var(--text-secondary); line-height: 1.5; text-align: center;">
+        <p id="modalQrDateCinema">14 ноября · 20:00 · Руськино (г. Владимир)</p>
+        <p id="modalQrSeat" style="font-weight: 700; color: #f59e0b;">Зал 1 · Ряд 5 · Место 8 (VIP)</p>
+      </div>
+      <div style="font-size: 12px; color: var(--text-secondary); text-align: center;" id="modalQrBarcodeLabel">
+        Билет ZK-849201-1 · Действителен для входа
+      </div>
+
+      <div class="passport-warning-banner" id="qrPassportWarning" style="display: none; margin: 4px 0;">
+        <div class="passport-warning-icon">!</div>
+        <div>
+          <div class="passport-warning-title">
+            <span>Требуется паспорт РФ</span>
+            <span class="badge-18-plus">18+</span>
+          </div>
+          <div class="passport-warning-desc">
+            Предъявите контролёру оригинал паспорта вместе с QR-кодом для подтверждения возраста.
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="closeModal('qrModal')">
+        Закрыть
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: ПОДТВЕРЖДЕНИЕ ОТМЕНЫ (Figma 09) ==================== -->
+  <div class="modal-overlay" id="cancelModal" onclick="closeModalOnOverlay(event, 'cancelModal')">
+    <div class="modal-window">
+      <h2 class="modal-title">Отменить билет?</h2>
+      <p class="modal-desc" id="cancelModalDesc">
+        Вы уверены, что хотите оформить возврат выбранного билета на сеанс <strong id="cancelModalMovieDesc">«Мстители: финал»</strong>? Место вернётся в общую продажу.
+      </p>
+      <div class="alert-box error" style="margin: 6px 0;">
+        <div class="alert-icon">↺</div>
+        <div class="alert-content">
+          <div class="alert-title">Возврат полной стоимости: <span id="cancelModalRefundAmount">2 200 ₽</span></div>
+          <p class="alert-desc">Средства вернутся на тот же счёт/карту, с которой была совершена оплата.</p>
+        </div>
+      </div>
+
+      <button class="btn-primary" style="background-color: #dc2626;" onclick="confirmTicketCancellation()">
+        Подтвердить возврат
+      </button>
+      <button class="btn-secondary" onclick="closeModal('cancelModal')">
+        Оставить билет
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: ОТДЕЛЬНЫЙ QR-КОД ОПЛАТЫ ПО СБП ==================== -->
+  <div class="modal-overlay" id="paymentQrModal" onclick="closeModalOnOverlay(event, 'paymentQrModal')">
+    <div class="modal-window qr-payment-modal">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2 class="modal-title">Оплата по СБП</h2>
+        <button class="modal-close-icon" onclick="closeModal('paymentQrModal')">✕</button>
+      </div>
+
+      <div class="qr-countdown-badge">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>Действует: <strong id="qrModalCountdown">14:59</strong></span>
+      </div>
+
+      <div class="qr-display-box" style="margin: 8px 0;">
+        <div class="qr-image-frame">
+          <img src="assets/qr-payment.png" alt="QR-код СБП для оплаты">
+        </div>
+      </div>
+
+      <div style="text-align: center;">
+        <div style="font-size: 13px; color: var(--text-secondary);" id="qrModalMovieDesc">Мстители: финал (Зал 1)</div>
+        <div style="font-size: 22px; font-weight: 800; color: var(--text-primary); margin-top: 4px;" id="qrModalAmount">4 400 ₽</div>
+      </div>
+
+      <p class="modal-desc" style="text-align: center; font-size: 13px;">
+        Откройте камеру смартфона или приложение вашего банка и наведите на этот код.
+      </p>
+
+      <button class="btn-primary" onclick="confirmPaymentSuccess('QR-код СБП')">
+        Я оплатил
+      </button>
+      <button class="btn-secondary" onclick="closeModal('paymentQrModal')">
+        Отмена
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: ВХОД И СОЗДАНИЕ АККАУНТА ==================== -->
+  <div class="modal-overlay" id="authModal" onclick="closeModalOnOverlay(event, 'authModal')">
+    <div class="modal-window auth-modal-window">
+      <!-- Main Auth Tabs: Вход vs Регистрация -->
+      <div class="auth-segment-tabs">
+        <button class="auth-segment-btn active" id="authTabBtnLogin" onclick="switchAuthTab('login')">Вход</button>
+        <button class="auth-segment-btn" id="authTabBtnRegister" onclick="switchAuthTab('register')">Создать аккаунт</button>
+      </div>
+
+      <!-- FORM A: ВХОД В АККАУНТ -->
+      <div id="authFormLogin">
+        <h2 class="modal-title" style="margin-bottom: 4px;">С возвращением</h2>
+        <p class="modal-desc">Войдите, чтобы видеть ваши билеты и сохранённые карты.</p>
+
+        <div class="form-group">
+          <label class="form-label" for="loginInput">Логин, Телефон или Email</label>
+          <div class="form-input-wrap">
+            <input type="text" id="loginInput" placeholder="Логин, телефон или email">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="passwordInput">Пароль (от 6 знаков)</label>
+          <div class="form-input-wrap">
+            <input type="password" id="passwordInput" placeholder="Введите пароль">
+            <button class="toggle-pwd-btn" onclick="togglePasswordVisibility('passwordInput')" type="button">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="form-error-msg" id="loginErrorMsg"></div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;">
+          <a class="form-text-link" style="margin-bottom: 0;" onclick="showToast('Инструкция по восстановлению пароля отправлена на вашу почту')">Забыли пароль?</a>
+        </div>
+
+        <button class="btn-primary" onclick="handleLoginSubmit()">
+          Войти в аккаунт
+        </button>
+
+        <div class="divider-with-text"><span>или через соцсети</span></div>
+
+        <button class="btn-secondary" onclick="handleVkLogin()" type="button">
+          Войти через ВКонтакте
+        </button>
+      </div>
+
+      <!-- FORM B: СОЗДАНИЕ АККАУНТА (С ВАЛИДАЦИЕЙ ЛАТИНИЦЫ И КОДОМ 000 000) -->
+      <div id="authFormRegister" style="display: none;">
+        <h2 class="modal-title" style="margin-bottom: 4px;">Регистрация</h2>
+        <p class="modal-desc">Создайте аккаунт ZKino с подтверждением через код:</p>
+
+        <!-- Step 1: Input Fields -->
+        <div id="regFieldsStep">
+          <!-- Username (Only Latin) -->
+          <div class="form-group">
+            <label class="form-label" for="regUsernameInput">
+              <span>Логин аккаунта (только латиницей)</span>
+              <span class="field-badge" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b;">A-Z, a-z, 0-9</span>
+            </label>
+            <div class="form-input-wrap">
+              <input type="text" id="regUsernameInput" placeholder="super_user" oninput="onRegUsernameInput(this)">
+            </div>
+            <div class="form-error-msg" id="regUsernameErrorMsg">Логин должен содержать только латиницу и цифры (A-Z, a-z, 0-9)</div>
+            <div class="form-hint">Разрешены латинские буквы, цифры и символ подчеркивания</div>
+          </div>
+
+          <!-- Display Name -->
+          <div class="form-group">
+            <label class="form-label" for="regNameInput">Имя пользователя (латиницей)</label>
+            <div class="form-input-wrap">
+              <input type="text" id="regNameInput" placeholder="Alexander" oninput="onRegNameInput(this)">
+            </div>
+            <div class="form-error-msg" id="regNameErrorMsg">Имя должно быть написано латиницей</div>
+          </div>
+
+          <!-- Phone Input -->
+          <div class="form-group" id="regPhoneGroup">
+            <label class="form-label" for="regPhoneInput">
+              <span>Номер телефона</span>
+              <span class="field-badge">Для СМС-билетов</span>
+            </label>
+            <div class="form-input-wrap">
+              <input type="text" id="regPhoneInput" placeholder="+7 (999) 000-00-00" oninput="applyPhoneMask(this)">
+            </div>
+            <div class="form-error-msg" id="regPhoneErrorMsg"></div>
+          </div>
+
+          <!-- Email Input -->
+          <div class="form-group" id="regEmailGroup">
+            <label class="form-label" for="regEmailInput">
+              <span>Электронная почта</span>
+              <span class="field-badge">Для чеков</span>
+            </label>
+            <div class="form-input-wrap">
+              <input type="email" id="regEmailInput" placeholder="name@example.com">
+            </div>
+            <div class="form-error-msg" id="regEmailErrorMsg"></div>
+          </div>
+
+          <!-- Password -->
+          <div class="form-group">
+            <label class="form-label" for="regPasswordInput">Пароль (не менее 6 знаков)</label>
+            <div class="form-input-wrap">
+              <input type="password" id="regPasswordInput" placeholder="Придумайте пароль" oninput="onRegPasswordInput(this)">
+              <button class="toggle-pwd-btn" onclick="togglePasswordVisibility('regPasswordInput')" type="button">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <div class="form-error-msg" id="regPasswordErrorMsg">Пароль должен быть не менее 6 символов</div>
+          </div>
+
+          <div class="checkbox-row" style="margin-bottom: 14px;">
+            <input type="checkbox" id="agreeTerms" checked>
+            <label for="agreeTerms">Согласен с правилами сервиса и обработкой данных</label>
+          </div>
+
+          <button class="btn-primary" onclick="proceedToRegVerification()">
+            Получить код подтверждения →
+          </button>
+        </div>
+
+        <!-- Step 2: Code Verification -->
+        <div id="regVerificationStep" style="display: none;">
+          <div class="verify-code-box">
+            <div style="font-size: 14px; font-weight: 700; margin-bottom: 4px;">Подтверждение регистрации</div>
+            <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">
+              Код выслан на указанный номер телефона и электронную почту:
+            </p>
+            <input type="text" id="regVerifyCodeInput" class="verify-code-input" placeholder="••• •••" maxlength="7" inputmode="numeric" oninput="formatCodeInput(this)">
+            <div class="form-error-msg" id="regCodeErrorMsg">Неверный код подтверждения</div>
+          </div>
+
+          <button class="btn-primary" onclick="confirmRegisterSubmit()">
+            Подтвердить и войти в ZKino
+          </button>
+          <button class="btn-secondary" style="margin-top: 8px;" onclick="backToRegFields()">
+            ← Изменить данные регистрации
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 5: ТРЕЙЛЕР И ПОДРОБНОСТИ О ФИЛЬМЕ (РАБОЧИЙ ВИДЕОПЛЕЕР) ==================== -->
+  <div class="modal-overlay" id="movieDetailModal" onclick="closeModalOnOverlay(event, 'movieDetailModal')">
+    <div class="modal-window movie-detail-modal">
+      <div style="display: flex; justify-content: flex-end;">
+        <button class="modal-close-icon" onclick="closeModal('movieDetailModal')">✕</button>
+      </div>
+
+      <!-- Working Video / Poster Preview Frame -->
+      <div class="detail-trailer-box" id="detailTrailerBox">
+        <!-- Static Poster + Play Button Wrap -->
+        <div class="detail-trailer-poster-wrap" id="detailTrailerPosterWrap">
+          <img id="detailMoviePoster" src="assets/poster-spiderman.png" alt="Кадр из фильма" class="detail-trailer-img">
+          <div class="trailer-play-overlay">
+            <div class="trailer-play-circle" onclick="playMovieTrailer()" title="Воспроизвести трейлер">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            </div>
+            <span class="trailer-duration-badge">Нажмите для просмотра трейлера</span>
+          </div>
+        </div>
+
+        <!-- Embedded Working Video Player Container -->
+        <div class="detail-trailer-video-wrap" id="detailTrailerVideoWrap" style="display: none;"></div>
+      </div>
+
+      <div class="detail-content-wrap">
+        <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 6px; flex-wrap: wrap;">
+          <span class="rating-badge" id="detailMovieRating">★ 8.3</span>
+          <span class="age-badge" id="detailMovieAge">16+</span>
+          <span class="format-badge" id="detailMovieFormat">IMAX 3D</span>
+          <span class="duration-badge" id="detailMovieDuration">2 ч 28 мин</span>
+        </div>
+
+        <h2 class="modal-title" id="detailMovieTitle" style="font-size: 22px;">Человек паук: новый день</h2>
+        <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 10px;" id="detailMovieGenre">Фантастика, боевик</div>
+
+        <!-- 18+ Passport Warning Banner inside Detail Modal -->
+        <div class="passport-warning-banner" id="detailPassportWarning" style="display: none;">
+          <div class="passport-warning-icon">!</div>
+          <div>
+            <div class="passport-warning-title">
+              <span>Возрастное ограничение 18+</span>
+              <span class="badge-18-plus">18+</span>
+            </div>
+            <div class="passport-warning-desc">
+              Внимание: фильм категории 18+. <b>Обязательно возьмите оригинал паспорта РФ</b> для подтверждения возраста контролёру перед входом в зал. Лица младше 18 лет в зал не допускаются даже со взрослыми.
+            </div>
+          </div>
+        </div>
+
+        <p class="modal-desc" id="detailMovieDesc" style="font-size: 14px; line-height: 1.5; margin-bottom: 12px;">
+          Сюжет фильма...
+        </p>
+
+        <!-- Direct RUTUBE Link Button -->
+        <div style="margin-bottom: 14px;">
+          <a class="btn-secondary trailer-external-btn rutube-btn" id="btnWatchOnRutube" href="https://rutube.ru" target="_blank" rel="noopener noreferrer">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <rect width="24" height="24" rx="5" fill="#f0293e"/>
+              <path d="M7 6h4.5a3.5 3.5 0 0 1 2.5 1 3.2 3.2 0 0 1 1 2.4c0 1.4-.7 2.5-1.9 3.1l2.4 5.5h-2.6l-2.1-5H9.4v5H7V6zm2.4 5h2c.6 0 1.1-.1 1.4-.4.3-.3.5-.8.5-1.3s-.2-1-.5-1.3c-.3-.3-.8-.4-1.4-.4h-2V11z" fill="#ffffff"/>
+            </svg>
+            <span>Смотреть трейлер на RUTUBE ↗</span>
+          </a>
+        </div>
+
+        <!-- Movie Stills Gallery -->
+        <div class="movie-stills-section">
+          <div class="stills-heading">Кадры из фильма</div>
+          <div class="stills-reel draggable-scroll" id="detailMovieStillsReel">
+            <!-- Stills images inserted dynamically -->
+          </div>
+        </div>
+
+        <!-- Specs List -->
+        <div class="movie-specs-list" style="margin-top: 12px;">
+          <div class="spec-row">
+            <span class="spec-label">Режиссёр:</span>
+            <span class="spec-val" id="detailMovieDirector">Джон Уоттс</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-label">В ролях:</span>
+            <span class="spec-val" id="detailMovieCast">Том Холланд, Зендея</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-label">Ближайший сеанс:</span>
+            <span class="spec-val" id="detailMovieDateCinema">14 ноября · 20:00 · Руськино (г. Владимир)</span>
+          </div>
+        </div>
+
+        <div class="detail-actions-row">
+          <button class="btn-primary" id="detailMoviePriceBtn" onclick="proceedFromDetailToBooking()">
+            Выбрать места · от 1 800 ₽
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 8: НАСТРОЙКИ ПРОФИЛЯ И СМЕНА ДАННЫХ ==================== -->
+  <div class="modal-overlay" id="profileEditModal" onclick="closeModalOnOverlay(event, 'profileEditModal')">
+    <div class="modal-window auth-modal-window">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <h2 class="modal-title" style="margin-bottom: 0;">Настройки аккаунта</h2>
+        <button class="modal-close-icon" onclick="closeModal('profileEditModal')">✕</button>
+      </div>
+      <p class="modal-desc">Здесь вы можете изменить логин, пароль, номер телефона и email.</p>
+
+      <!-- Main Edit Form Step -->
+      <div id="profileEditFieldsStep">
+        <!-- Username (Strictly Latin) -->
+        <div class="form-group">
+          <label class="form-label" for="editUsernameInput">Логин аккаунта (только латиницей)</label>
+          <div class="form-input-wrap">
+            <input type="text" id="editUsernameInput" placeholder="username" oninput="onEditUsernameInput(this)">
+          </div>
+          <div class="form-error-msg" id="editUsernameErrorMsg">Разрешена только латиница (A-Z, a-z, 0-9)</div>
+        </div>
+
+        <!-- Full Name -->
+        <div class="form-group">
+          <label class="form-label" for="editNameInput">Имя пользователя (латиницей)</label>
+          <div class="form-input-wrap">
+            <input type="text" id="editNameInput" placeholder="Ivan Ivanov" oninput="onEditNameInput(this)">
+          </div>
+          <div class="form-error-msg" id="editNameErrorMsg">Имя должно быть на латинице</div>
+        </div>
+
+        <!-- Phone Number -->
+        <div class="form-group">
+          <label class="form-label" for="editPhoneInput">
+            <span>Номер телефона</span>
+          </label>
+          <div class="form-input-wrap">
+            <input type="text" id="editPhoneInput" placeholder="+7 (999) 000-00-00" oninput="applyPhoneMask(this)">
+          </div>
+          <div class="form-hint">При смене номера потребуется подтверждение кодом из СМС</div>
+        </div>
+
+        <!-- Email Address -->
+        <div class="form-group">
+          <label class="form-label" for="editEmailInput">
+            <span>Электронная почта</span>
+          </label>
+          <div class="form-input-wrap">
+            <input type="email" id="editEmailInput" placeholder="name@example.com">
+          </div>
+          <div class="form-hint">При смене почты потребуется подтверждение кодом</div>
+        </div>
+
+        <!-- Password -->
+        <div class="form-group">
+          <label class="form-label" for="editPasswordInput">Новый пароль (не менее 6 знаков)</label>
+          <div class="form-input-wrap">
+            <input type="password" id="editPasswordInput" placeholder="Оставьте пустым, если не меняете" oninput="onEditPasswordInput(this)">
+            <button class="toggle-pwd-btn" onclick="togglePasswordVisibility('editPasswordInput')" type="button">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="form-error-msg" id="editPasswordErrorMsg">Пароль должен содержать минимум 6 знаков</div>
+        </div>
+
+        <button class="btn-primary" onclick="handleProfileSaveClick()">
+          Сохранить изменения
+        </button>
+      </div>
+
+      <!-- Confirmation Step for Phone / Email change -->
+      <div id="profileEditVerifyStep" style="display: none;">
+        <div class="verify-code-box">
+          <div style="font-size: 14px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px;">
+            Подтверждение изменения контактов
+          </div>
+          <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">
+            Вы изменили контактные данные (телефон / email). Для сохранения введите код подтверждения:
+          </p>
+          <input type="text" id="editVerifyCodeInput" class="verify-code-input" placeholder="••• •••" maxlength="7" inputmode="numeric" oninput="formatCodeInput(this)">
+          <div class="form-error-msg" id="editCodeErrorMsg">Неверный код подтверждения</div>
+        </div>
+
+        <button class="btn-primary" onclick="confirmProfileContactChanges()">
+          Подтвердить код и применить
+        </button>
+        <button class="btn-secondary" style="margin-top: 8px;" onclick="cancelProfileVerifyStep()">
+          Отмена
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 9: МОИ БАНКОВСКИЕ КАРТЫ ==================== -->
+  <div class="modal-overlay" id="myCardsModal" onclick="closeModalOnOverlay(event, 'myCardsModal')">
+    <div class="modal-window auth-modal-window" style="max-width: 440px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <h2 class="modal-title" style="margin-bottom: 0;">Мои банковские карты</h2>
+        <button class="modal-close-icon" onclick="closeModal('myCardsModal')">✕</button>
+      </div>
+      <p class="modal-desc">Управляйте привязанными картами, выбирайте основную и удаляйте ненужные.</p>
+
+      <!-- Cards List -->
+      <div class="saved-cards-list" id="myCardsListModal">
+        <!-- Rendered dynamically by renderMyCardsList() -->
+      </div>
+
+      <!-- Add New Card Form -->
+      <div style="margin-top: 16px; border-top: 1px solid var(--border-color); padding-top: 14px;">
+        <div style="font-size: 13px; font-weight: 700; margin-bottom: 12px;">+ Привязать новую карту</div>
+
+        <div class="form-group">
+          <label class="form-label" for="newCardNumber">Номер карты</label>
+          <div class="form-input-wrap">
+            <input type="text" id="newCardNumber" placeholder="2200 0000 0000 0000" maxlength="19" inputmode="numeric" oninput="onNewCardNumberInput(this)">
+            <span class="input-card-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+            </span>
+          </div>
+          <div class="form-error-msg" id="newCardNumberError"></div>
+        </div>
+
+        <div class="card-row-two-col">
+          <div class="form-group">
+            <label class="form-label" for="newCardExpiry">Срок действия</label>
+            <div class="form-input-wrap">
+              <input type="text" id="newCardExpiry" placeholder="ММ/ГГ" maxlength="5" inputmode="numeric" oninput="onNewCardExpiryInput(this)">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="newCardCvc">CVC / CVV</label>
+            <div class="form-input-wrap">
+              <input type="password" id="newCardCvc" placeholder="•••" maxlength="3" inputmode="numeric" autocomplete="cc-csc" oninput="onCardCvcInput(this)">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="newCardHolder">
+            <span>Имя на карте (только латиницей)</span>
+            <span class="field-badge" style="color: #f59e0b; background: rgba(245, 158, 11, 0.15);">A-Z</span>
+          </label>
+          <div class="form-input-wrap">
+            <input type="text" id="newCardHolder" placeholder="IVAN IVANOV" maxlength="24" oninput="onNewCardHolderInput(this)">
+          </div>
+          <div class="form-error-msg" id="newCardHolderError">Имя на карте должно быть строго латиницей (A-Z)</div>
+        </div>
+
+        <div class="checkbox-row" style="margin-bottom: 12px;">
+          <input type="checkbox" id="newCardMakeDefault" checked>
+          <label for="newCardMakeDefault">Сделать основной картой для списания</label>
+        </div>
+
+        <button class="btn-primary" onclick="handleAddNewCardSubmit()">
+          Привязать карту
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 10: ДОБАВЛЕНИЕ / РЕДАКТИРОВАНИЕ ФИЛЬМА (ADMIN) ==================== -->
+  <div class="modal-overlay" id="adminMovieModal" onclick="closeModalOnOverlay(event, 'adminMovieModal')">
+    <div class="modal-window admin-form-modal">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2 class="modal-title" id="adminMovieModalTitle">Добавить фильм</h2>
+        <button class="modal-close-icon" onclick="closeModal('adminMovieModal')">✕</button>
+      </div>
+      <p class="modal-desc">Заполните карточку фильма — он сразу появится в афише, поиске и будет доступен для покупки билетов.</p>
+
+      <input type="hidden" id="adminEditMovieId" value="">
+
+      <!-- Section 1: Basic Info -->
+      <div class="admin-form-section-title">Основная информация</div>
+
+      <div class="form-group">
+        <label class="form-label" for="adminMovieTitle">Название фильма *</label>
+        <div class="form-input-wrap">
+          <input type="text" id="adminMovieTitle" placeholder="Например: Дюна: Часть вторая">
+        </div>
+      </div>
+
+      <div class="card-row-two-col">
+        <div class="form-group">
+          <label class="form-label" for="adminMovieCategory">Категория</label>
+          <div class="form-input-wrap">
+            <select id="adminMovieCategory" onchange="onAdminCategoryChange(this.value)">
+              <option value="action">Боевик / Фантастика</option>
+              <option value="horror">Ужасы / Триллер</option>
+              <option value="comedy">Комедия / Семейный</option>
+              <option value="premiere">Премьера / Драма</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="adminMovieAge">Возраст</label>
+          <div class="form-input-wrap">
+            <select id="adminMovieAge" onchange="onAdminAgeChange(this.value)">
+              <option value="0+">0+</option>
+              <option value="6+">6+</option>
+              <option value="12+">12+</option>
+              <option value="16+" selected>16+</option>
+              <option value="18+">18+</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="adminMovieGenre">Жанр</label>
+        <div class="form-input-wrap">
+          <input type="text" id="adminMovieGenre" placeholder="Фантастика, боевик, приключения">
+        </div>
+      </div>
+
+      <div class="card-row-two-col">
+        <div class="form-group">
+          <label class="form-label" for="adminMovieRating">Рейтинг (0.0 – 10.0)</label>
+          <div class="form-input-wrap">
+            <input type="text" id="adminMovieRating" placeholder="8.2" value="8.0">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="adminMovieDuration">Длительность</label>
+          <div class="form-input-wrap">
+            <input type="text" id="adminMovieDuration" placeholder="2 ч 05 мин" value="2 ч 00 мин">
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 2: Cinema, Showtimes & Pricing -->
+      <div class="admin-form-section-title">Кинотеатр, сеансы и цены</div>
+
+      <div class="card-row-two-col">
+        <div class="form-group">
+          <label class="form-label" for="adminMovieCinema">Кинотеатр</label>
+          <div class="form-input-wrap">
+            <select id="adminMovieCinema">
+              <option value="Руськино">Руськино</option>
+              <option value="Киномакс">Киномакс</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="adminMovieHall">Зал</label>
+          <div class="form-input-wrap">
+            <input type="text" id="adminMovieHall" placeholder="Зал 1" value="Зал 1">
+          </div>
+        </div>
+      </div>
+
+      <div class="card-row-two-col">
+        <div class="form-group">
+          <label class="form-label" for="adminMovieFormat">Формат показа</label>
+          <div class="form-input-wrap">
+            <select id="adminMovieFormat">
+              <option value="2D">2D</option>
+              <option value="2D Dolby Atmos">2D Dolby Atmos</option>
+              <option value="3D Laser">3D Laser</option>
+              <option value="IMAX 3D">IMAX 3D</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="adminMovieDate">Дата показа</label>
+          <div class="form-input-wrap">
+            <input type="text" id="adminMovieDate" placeholder="17 ноября" value="17 ноября">
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="adminMovieSessions">Время сеансов (через запятую)</label>
+        <div class="form-input-wrap">
+          <input type="text" id="adminMovieSessions" placeholder="14:00, 17:15, 20:30" value="15:00, 18:30, 21:00">
+        </div>
+        <div class="form-hint">Первое время отображается на карточке как ближайший сеанс</div>
+      </div>
+
+      <div class="card-row-two-col">
+        <div class="form-group">
+          <label class="form-label" for="adminMoviePrice">Цена стандарт (₽)</label>
+          <div class="form-input-wrap">
+            <input type="number" id="adminMoviePrice" min="1" placeholder="1200" value="1200">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="adminMovieVipPrice">Цена VIP (₽)</label>
+          <div class="form-input-wrap">
+            <input type="number" id="adminMovieVipPrice" min="1" placeholder="1600" value="1600">
+          </div>
+        </div>
+      </div>
+
+      <div class="checkbox-row" style="margin-bottom: 10px;">
+        <input type="checkbox" id="adminMovieNightOnly">
+        <label for="adminMovieNightOnly">Показывать в разделе ночных сеансов (для ужасов)</label>
+      </div>
+
+      <!-- Section 3: Poster & Trailer -->
+      <div class="admin-form-section-title">Постер и трейлер</div>
+
+      <div class="admin-poster-upload-row">
+        <div class="admin-poster-preview" id="adminPosterPreviewBox">
+          <span>Нет фото</span>
+        </div>
+        <div class="admin-upload-controls">
+          <label class="admin-file-label" for="adminPosterFileInput">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span>Загрузить постер с ПК</span>
+          </label>
+          <input type="file" id="adminPosterFileInput" accept="image/*" style="display: none;" onchange="onAdminPosterFileSelect(this)">
+          <span style="font-size: 11px; color: var(--text-secondary);">Или вставьте ссылку на картинку ниже</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="adminMoviePosterUrl">Ссылка на постер (URL или локальный путь)</label>
+        <div class="form-input-wrap">
+          <input type="text" id="adminMoviePosterUrl" placeholder="https://... или assets/poster-spiderman.png" oninput="updateAdminPosterPreview(this.value)">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="adminMovieTrailerUrl">Трейлер на RUTUBE (ссылка или ID видео)</label>
+        <div class="form-input-wrap">
+          <input type="text" id="adminMovieTrailerUrl" placeholder="https://rutube.ru/video/... или оставьте пустым">
+        </div>
+      </div>
+
+      <!-- Section 4: Details -->
+      <div class="admin-form-section-title">Описание и команда</div>
+
+      <div class="card-row-two-col">
+        <div class="form-group">
+          <label class="form-label" for="adminMovieDirector">Режиссёр</label>
+          <div class="form-input-wrap">
+            <input type="text" id="adminMovieDirector" placeholder="Имя режиссёра">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="adminMovieCast">В ролях</label>
+          <div class="form-input-wrap">
+            <input type="text" id="adminMovieCast" placeholder="Актёр 1, Актёр 2">
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="adminMovieDesc">Описание сюжета</label>
+        <div class="form-input-wrap">
+          <textarea id="adminMovieDesc" placeholder="Краткое описание фильма для зрителей..."></textarea>
+        </div>
+      </div>
+
+      <div class="form-error-msg" id="adminMovieFormError"></div>
+
+      <button class="btn-primary" id="adminMovieSaveBtn" onclick="saveAdminMovie()">
+        Сохранить фильм
+      </button>
+      <button class="btn-secondary" onclick="closeModal('adminMovieModal')">
+        Отмена
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 11: ПОДТВЕРЖДЕНИЕ УДАЛЕНИЯ ФИЛЬМА (ADMIN) ==================== -->
+  <div class="modal-overlay" id="adminDeleteMovieModal" onclick="closeModalOnOverlay(event, 'adminDeleteMovieModal')">
+    <div class="modal-window">
+      <h2 class="modal-title">Удалить фильм из проката?</h2>
+      <p class="modal-desc">
+        Вы действительно хотите удалить фильм <strong id="adminDeleteMovieTitle">«Фильм»</strong>? Он исчезнет с главной страницы, из афиши и поиска.
+      </p>
+      <button class="btn-primary" style="background-color: #dc2626; color: #ffffff;" onclick="confirmDeleteAdminMovie()">
+        Удалить фильм
+      </button>
+      <button class="btn-secondary" onclick="closeModal('adminDeleteMovieModal')">
+        Отмена
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-msg" id="toastMsg">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+    <span id="toastText">Уведомление</span>
+  </div>
+
+  <!-- Application Logic -->
+  <script src="app.js"></script>
+</body>
+</html>
