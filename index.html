@@ -2,7 +2,7 @@
 <html lang="ru" data-theme="light">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>ZKino — Сервис покупки билетов в кино</title>
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -92,6 +92,11 @@
         </div>
 
         <div class="header-right">
+          <!-- Theme Toggle Button (Visible on Real Mobile Devices <= 540px) -->
+          <button class="mobile-theme-btn" id="mobileThemeToggleBtn" onclick="toggleTheme()" title="Переключить тему" aria-label="Переключить тему">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+          </button>
+
           <!-- Admin Quick Entry Button (Visible ONLY for role === 'admin') -->
           <button class="admin-header-btn" id="headerAdminBtn" style="display: none;" onclick="navigateTo('admin')" title="Панель администратора">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
