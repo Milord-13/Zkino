@@ -829,6 +829,15 @@
               </div>
             </div>
 
+            <div class="admin-sort-row">
+              <span class="admin-sort-label">Сортировка расписания</span>
+              <select class="admin-select-compact" id="adminMovieSort" style="width: auto; min-width: 195px; height: 34px;" onchange="renderAdminMoviesList()">
+                <option value="hall" selected>По кинотеатрам и залам</option>
+                <option value="datetime">По дате и времени сеанса</option>
+                <option value="title">По названию (А–Я)</option>
+              </select>
+            </div>
+
             <div class="admin-movies-list" id="adminMoviesList">
               <!-- Populated dynamically by renderAdminMoviesList() -->
             </div>
@@ -840,8 +849,37 @@
             </div>
           </div>
 
-          <!-- TAB 2: TICKETS / ORDERS LEDGER -->
+          <!-- TAB 2: TICKETS / ORDERS LEDGER WITH FILTERS -->
           <div id="adminPanelTickets" style="display: none;">
+            <div class="admin-tickets-filters">
+              <div class="admin-search-box">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="adminTicketSearch" placeholder="Код билета, покупатель, фильм, место..." oninput="renderAdminTicketsList()">
+              </div>
+
+              <div class="admin-filter-chips">
+                <button class="admin-chip active" data-ticket-status="all" onclick="setAdminTicketStatusFilter('all', this)">Все</button>
+                <button class="admin-chip" data-ticket-status="active" onclick="setAdminTicketStatusFilter('active', this)">Активные</button>
+                <button class="admin-chip" data-ticket-status="cancelled" onclick="setAdminTicketStatusFilter('cancelled', this)">Возврат</button>
+              </div>
+
+              <div class="card-row-two-col">
+                <select class="admin-select-compact" id="adminTicketMovieFilter" onchange="renderAdminTicketsList()">
+                  <option value="all">Все фильмы</option>
+                </select>
+                <select class="admin-select-compact" id="adminTicketCinemaFilter" onchange="renderAdminTicketsList()">
+                  <option value="all">Все кинотеатры</option>
+                  <option value="Руськино">Руськино</option>
+                  <option value="Киномакс">Киномакс</option>
+                </select>
+              </div>
+
+              <div class="admin-tickets-summary-bar">
+                <span id="adminTicketsSummaryText">Показано: 0 билетов</span>
+                <button type="button" class="btn-text-link" id="adminTicketsResetBtn" style="display: none; padding: 0;" onclick="resetAdminTicketFilters()">Сбросить фильтры</button>
+              </div>
+            </div>
+
             <div class="admin-movies-list" id="adminTicketsList">
               <!-- Populated dynamically by renderAdminTicketsList() -->
             </div>
@@ -1477,7 +1515,7 @@
         <div class="form-group">
           <label class="form-label" for="adminMovieDuration">Длительность</label>
           <div class="form-input-wrap">
-            <input type="text" id="adminMovieDuration" placeholder="2 ч 05 мин" value="2 ч 00 мин">
+            <input type="text" id="adminMovieDuration" placeholder="2 ч 05 мин" value="2 ч 00 мин" oninput="onAdminScheduleParamChange()">
           </div>
         </div>
       </div>
@@ -1489,7 +1527,7 @@
         <div class="form-group">
           <label class="form-label" for="adminMovieCinema">Кинотеатр</label>
           <div class="form-input-wrap">
-            <select id="adminMovieCinema">
+            <select id="adminMovieCinema" onchange="onAdminScheduleParamChange()">
               <option value="Руськино">Руськино</option>
               <option value="Киномакс">Киномакс</option>
             </select>
@@ -1498,7 +1536,12 @@
         <div class="form-group">
           <label class="form-label" for="adminMovieHall">Зал</label>
           <div class="form-input-wrap">
-            <input type="text" id="adminMovieHall" placeholder="Зал 1" value="Зал 1">
+            <select id="adminMovieHall" onchange="onAdminScheduleParamChange()">
+              <option value="Зал 1">Зал 1</option>
+              <option value="Зал 2">Зал 2</option>
+              <option value="Зал 3">Зал 3</option>
+              <option value="VIP Зал">VIP Зал</option>
+            </select>
           </div>
         </div>
       </div>
@@ -1518,17 +1561,34 @@
         <div class="form-group">
           <label class="form-label" for="adminMovieDate">Дата показа</label>
           <div class="form-input-wrap">
-            <input type="text" id="adminMovieDate" placeholder="17 ноября" value="17 ноября">
+            <input type="text" id="adminMovieDate" list="adminDatesList" placeholder="17 ноября" value="17 ноября" oninput="onAdminScheduleParamChange()">
+            <datalist id="adminDatesList">
+              <option value="14 ноября"></option>
+              <option value="15 ноября"></option>
+              <option value="16 ноября"></option>
+              <option value="17 ноября"></option>
+              <option value="18 ноября"></option>
+              <option value="19 ноября"></option>
+              <option value="20 ноября"></option>
+            </datalist>
           </div>
         </div>
       </div>
 
-      <div class="form-group">
-        <label class="form-label" for="adminMovieSessions">Время сеансов (через запятую)</label>
-        <div class="form-input-wrap">
-          <input type="text" id="adminMovieSessions" placeholder="14:00, 17:15, 20:30" value="15:00, 18:30, 21:00">
+      <div class="form-group" style="margin-bottom: 10px;">
+        <label class="form-label">
+          <span>Выбранные сеансы</span>
+          <button type="button" class="btn-text-link" id="adminClearSessionsBtn" style="padding: 0; font-size: 11px; display: none;" onclick="clearAdminSessions()">Очистить</button>
+        </label>
+        <input type="hidden" id="adminMovieSessions" value="">
+        <div class="admin-selected-sessions-bar" id="adminSelectedSessionsChips">
+          <span class="selected-sessions-empty">Выберите свободное время в сетке ниже</span>
         </div>
-        <div class="form-hint">Первое время отображается на карточке как ближайший сеанс</div>
+      </div>
+
+      <!-- Live Hall Schedule & Slot Picker Box -->
+      <div class="admin-schedule-box" id="adminScheduleHelperBox">
+        <!-- Rendered dynamically by updateAdminScheduleHelper() -->
       </div>
 
       <div class="card-row-two-col">

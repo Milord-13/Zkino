@@ -15,14 +15,14 @@ const DEFAULT_MOVIES_DATA = {
   'spiderman': {
     id: 'spiderman',
     title: 'Человек паук: новый день',
-    date: '14 ноября · 20:00',
-    sessions: ['14:00', '16:30', '18:45', '20:00'],
+    date: '14 ноября · 11:00',
+    sessions: ['11:00', '14:00', '17:00', '20:00'],
     isNightOnly: false,
     passportWarning: false,
     type: 'Концерт / Кино',
     cinema: 'Руськино',
     city: 'Владимир',
-    hall: 'Зал 1 (IMAX Laser)',
+    hall: 'Зал 1',
     format: 'IMAX 3D',
     price: 1800,
     vipPrice: 2200,
@@ -47,13 +47,13 @@ const DEFAULT_MOVIES_DATA = {
   'avengers-endgame': {
     id: 'avengers-endgame',
     title: 'Мстители: финал',
-    date: '14 ноября · 20:00',
-    sessions: ['15:00', '18:00', '20:00'],
+    date: '14 ноября · 12:00',
+    sessions: ['12:00', '15:45', '19:30'],
     isNightOnly: false,
     passportWarning: false,
     cinema: 'Руськино',
     city: 'Владимир',
-    hall: 'Зал 1',
+    hall: 'Зал 2',
     format: '3D Laser',
     price: 1800,
     vipPrice: 2200,
@@ -78,8 +78,8 @@ const DEFAULT_MOVIES_DATA = {
   'avengers-infinity': {
     id: 'avengers-infinity',
     title: 'Мстители: война бесконечности',
-    date: '15 ноября · 19:00',
-    sessions: ['14:30', '17:00', '19:00'],
+    date: '15 ноября · 12:30',
+    sessions: ['12:30', '15:30', '18:30'],
     isNightOnly: false,
     passportWarning: false,
     cinema: 'Киномакс',
@@ -109,8 +109,8 @@ const DEFAULT_MOVIES_DATA = {
   'kolobok': {
     id: 'kolobok',
     title: 'Колобок',
-    date: '15 ноября · 19:00',
-    sessions: ['11:00', '13:30', '16:00', '19:00'],
+    date: '15 ноября · 11:00',
+    sessions: ['11:00', '13:15', '15:30', '17:45'],
     isNightOnly: false,
     passportWarning: false,
     cinema: 'Руськино',
@@ -140,8 +140,8 @@ const DEFAULT_MOVIES_DATA = {
   'kuzya': {
     id: 'kuzya',
     title: 'Домовёнок Кузя',
-    date: '16 ноября · 19:30',
-    sessions: ['12:00', '14:45', '17:15', '19:30'],
+    date: '16 ноября · 11:30',
+    sessions: ['11:30', '14:00', '16:30', '19:00'],
     isNightOnly: false,
     passportWarning: false,
     cinema: 'Киномакс',
@@ -171,13 +171,13 @@ const DEFAULT_MOVIES_DATA = {
   'smile-2': {
     id: 'smile-2',
     title: 'Улыбка 2',
-    date: '15 ноября · 23:45',
-    sessions: ['22:45', '23:45', '00:30', '01:45', '02:30'],
+    date: '15 ноября · 23:30',
+    sessions: ['23:30', '02:15'],
     isNightOnly: true,
     passportWarning: true,
     cinema: 'Руськино',
     city: 'Владимир',
-    hall: 'Зал 1 (Night Horror)',
+    hall: 'Зал 1',
     format: '2D Dolby Atmos',
     price: 1600,
     vipPrice: 2000,
@@ -202,13 +202,13 @@ const DEFAULT_MOVIES_DATA = {
   'astral': {
     id: 'astral',
     title: 'Астрал: Красная дверь',
-    date: '16 ноября · 00:15',
-    sessions: ['23:00', '00:15', '01:30', '02:45'],
+    date: '16 ноября · 23:00',
+    sessions: ['23:00', '01:20'],
     isNightOnly: true,
     passportWarning: true,
     cinema: 'Киномакс',
     city: 'Владимир',
-    hall: 'Зал 2 (Dark Room)',
+    hall: 'Зал 2',
     format: '2D Digital',
     price: 1500,
     vipPrice: 1900,
@@ -233,13 +233,13 @@ const DEFAULT_MOVIES_DATA = {
   'conjuring': {
     id: 'conjuring',
     title: 'Заклятие 4: Последний обряд',
-    date: '16 ноября · 01:00',
-    sessions: ['23:30', '01:00', '02:20'],
+    date: '16 ноября · 23:30',
+    sessions: ['23:30', '02:15'],
     isNightOnly: true,
     passportWarning: true,
     cinema: 'Руськино',
     city: 'Владимир',
-    hall: 'Зал 3 (Midnight Hall)',
+    hall: 'Зал 3',
     format: '2D Atmos',
     price: 1400,
     vipPrice: 1800,
@@ -265,6 +265,7 @@ const DEFAULT_MOVIES_DATA = {
 
 const MOVIES_STORAGE_KEY = 'zkino_movies_v2';
 const FEATURED_MOVIE_KEY = 'zkino_featured_movie_v2';
+const SCHEDULE_MIGRATION_KEY = 'zkino_schedule_migrated_v3';
 
 function cloneDefaultMovies() {
   return JSON.parse(JSON.stringify(DEFAULT_MOVIES_DATA));
@@ -276,11 +277,27 @@ function loadMoviesCatalog() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        // One-time migration: align default movies to conflict-free cinema halls & showtimes
+        // while keeping any custom movies the admin has added.
+        if (!localStorage.getItem(SCHEDULE_MIGRATION_KEY)) {
+          Object.keys(DEFAULT_MOVIES_DATA).forEach(defId => {
+            if (parsed[defId]) {
+              parsed[defId].cinema = DEFAULT_MOVIES_DATA[defId].cinema;
+              parsed[defId].hall = DEFAULT_MOVIES_DATA[defId].hall;
+              parsed[defId].date = DEFAULT_MOVIES_DATA[defId].date;
+              parsed[defId].sessions = DEFAULT_MOVIES_DATA[defId].sessions.slice();
+              parsed[defId].duration = DEFAULT_MOVIES_DATA[defId].duration;
+            }
+          });
+          localStorage.setItem(SCHEDULE_MIGRATION_KEY, '1');
+          saveMoviesCatalog(parsed);
+        }
         return parsed;
       }
     }
   } catch (e) {}
   const fresh = cloneDefaultMovies();
+  try { localStorage.setItem(SCHEDULE_MIGRATION_KEY, '1'); } catch (e) {}
   saveMoviesCatalog(fresh);
   return fresh;
 }
@@ -463,12 +480,12 @@ const DEFAULT_TICKETS = [
     movieThumb: 'assets/poster-avengers-endgame.png',
     movieCinema: 'Руськино',
     movieCity: 'Владимир',
-    movieHall: 'Зал 1',
+    movieHall: 'Зал 2',
     movieFormat: '3D Laser',
     movieAge: '16+',
     passportWarning: false,
     sessionDate: '14 ноября',
-    sessionTime: '20:00',
+    sessionTime: '19:30',
     row: 5,
     col: 7,
     isVip: true,
@@ -487,12 +504,12 @@ const DEFAULT_TICKETS = [
     movieThumb: 'assets/poster-avengers-endgame.png',
     movieCinema: 'Руськино',
     movieCity: 'Владимир',
-    movieHall: 'Зал 1',
+    movieHall: 'Зал 2',
     movieFormat: '3D Laser',
     movieAge: '16+',
     passportWarning: false,
     sessionDate: '14 ноября',
-    sessionTime: '20:00',
+    sessionTime: '19:30',
     row: 5,
     col: 8,
     isVip: true,
@@ -586,6 +603,8 @@ const state = {
   activeFormat: 'Все',
   adminActiveTab: 'movies',
   adminAgeFilter: 'all',
+  adminTicketStatusFilter: 'all',
+  adminSelectedSessions: [],
   adminPendingDeleteMovieId: null,
   adminTempPosterDataUrl: '',
   selectedCity: 'Владимир',
@@ -2800,10 +2819,68 @@ function renderFeaturedHero() {
   `;
 }
 
+function getDateSortKey(dateStr) {
+  const part = String(dateStr || '').split('·')[0].trim().toLowerCase();
+  const dayMatch = part.match(/(\d{1,2})/);
+  const day = dayMatch ? parseInt(dayMatch[1], 10) : 99;
+  const months = ['янв', 'фев', 'мар', 'апр', 'май', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+  let monthIdx = 10; // default November
+  for (let i = 0; i < months.length; i++) {
+    if (part.includes(months[i])) {
+      monthIdx = i;
+      break;
+    }
+  }
+  return monthIdx * 100 + day;
+}
+
+function getHallSortOrder(hallStr) {
+  const norm = normalizeHallName(hallStr);
+  if (norm === 'VIP Зал') return 99;
+  const m = norm.match(/(\d+)/);
+  return m ? parseInt(m[1], 10) : 50;
+}
+
+function getFirstSessionMinutes(movie) {
+  const sessions = movie.sessions || [];
+  if (sessions.length > 0) {
+    const mins = sessions.map(parseTimeToCinemaMinutes).filter(v => v !== null);
+    if (mins.length > 0) return Math.min(...mins);
+  }
+  const timePart = (movie.date || '').split('·')[1] || '';
+  const fallback = parseTimeToCinemaMinutes(timePart.trim());
+  return fallback !== null ? fallback : 9999;
+}
+
+function sortMoviesBySchedule(moviesArr, mode = 'datetime') {
+  return moviesArr.slice().sort((a, b) => {
+    if (mode === 'title') {
+      return (a.title || '').localeCompare(b.title || '', 'ru');
+    }
+    if (mode === 'hall') {
+      const cCmp = (a.cinema || '').localeCompare(b.cinema || '', 'ru');
+      if (cCmp !== 0) return cCmp;
+      const hCmp = getHallSortOrder(a.hall) - getHallSortOrder(b.hall);
+      if (hCmp !== 0) return hCmp;
+      const dCmp = getDateSortKey(a.date) - getDateSortKey(b.date);
+      if (dCmp !== 0) return dCmp;
+      return getFirstSessionMinutes(a) - getFirstSessionMinutes(b);
+    }
+    // Default: chronological by date -> first session time -> cinema -> hall
+    const dCmp = getDateSortKey(a.date) - getDateSortKey(b.date);
+    if (dCmp !== 0) return dCmp;
+    const tCmp = getFirstSessionMinutes(a) - getFirstSessionMinutes(b);
+    if (tCmp !== 0) return tCmp;
+    const cCmp = (a.cinema || '').localeCompare(b.cinema || '', 'ru');
+    if (cCmp !== 0) return cCmp;
+    return getHallSortOrder(a.hall) - getHallSortOrder(b.hall);
+  });
+}
+
 function renderHomeMovies() {
   const list = document.getElementById('homeMoviesList');
   const seeAll = document.getElementById('homeSeeAllLink');
-  const allMovies = Object.values(MOVIES_DATA);
+  const allMovies = sortMoviesBySchedule(Object.values(MOVIES_DATA), 'datetime');
   const cat = state.activeFilter || 'all';
 
   if (seeAll) {
@@ -2841,7 +2918,7 @@ function renderAfishaMovies() {
   if (!list) return;
 
   const formatStr = state.activeFormat || 'Все';
-  const allMovies = Object.values(MOVIES_DATA);
+  const allMovies = sortMoviesBySchedule(Object.values(MOVIES_DATA), 'datetime');
 
   const filtered = allMovies.filter(movie => {
     if (formatStr === 'Все') return true;
@@ -2955,9 +3032,10 @@ function renderAdminMoviesList() {
 
   const q = (document.getElementById('adminMovieSearch')?.value || '').trim().toLowerCase();
   const ageFilter = state.adminAgeFilter || 'all';
+  const sortMode = document.getElementById('adminMovieSort')?.value || 'hall';
   const featuredId = getFeaturedMovieId();
 
-  const movies = Object.values(MOVIES_DATA).filter(m => {
+  const filtered = Object.values(MOVIES_DATA).filter(m => {
     const matchAge = (ageFilter === 'all') || (m.age === ageFilter);
     const matchQuery = !q ||
       (m.title || '').toLowerCase().includes(q) ||
@@ -2966,6 +3044,8 @@ function renderAdminMoviesList() {
       (m.hall || '').toLowerCase().includes(q);
     return matchAge && matchQuery;
   });
+
+  const movies = sortMoviesBySchedule(filtered, sortMode);
 
   if (movies.length === 0) {
     container.innerHTML = `
@@ -2977,10 +3057,11 @@ function renderAdminMoviesList() {
     return;
   }
 
-  container.innerHTML = movies.map(m => {
+  const buildCard = (m) => {
     const isFeatured = m.id === featuredId;
     const is18Plus = m.age === '18+';
     const isNight = Boolean(m.isNightOnly);
+    const datePart = (m.date || '').split('·')[0].trim();
     const sessionsHtml = (m.sessions || []).map(s =>
       `<span class="admin-session-tag ${isNight ? 'night' : ''}">${escapeHtml(s)}</span>`
     ).join('');
@@ -2998,10 +3079,10 @@ function renderAdminMoviesList() {
               ${isFeatured ? '<span class="admin-featured-tag">На баннере</span>' : ''}
             </div>
             <div class="admin-movie-meta">
-              ${escapeHtml(m.cinema)} · ${escapeHtml(m.hall)} · ${escapeHtml(m.format)}
+              ${escapeHtml(m.cinema)} · ${escapeHtml(normalizeHallName(m.hall))} · ${escapeHtml(datePart)} · ${escapeHtml(m.format)}
             </div>
             <div class="admin-movie-meta">
-              Стандарт: <b>${formatRub(m.price)}</b> · VIP: <b>${formatRub(m.vipPrice)}</b> · ★ ${escapeHtml(m.rating)}
+              Стандарт: <b>${formatRub(m.price)}</b> · VIP: <b>${formatRub(m.vipPrice)}</b> · ${escapeHtml(m.duration || '')}
             </div>
             <div class="admin-sessions-mini">${sessionsHtml}</div>
           </div>
@@ -3023,14 +3104,90 @@ function renderAdminMoviesList() {
         </div>
       </div>
     `;
-  }).join('');
+  };
+
+  if (sortMode === 'hall') {
+    const groups = [];
+    const groupMap = new Map();
+    movies.forEach(m => {
+      const key = `${m.cinema} · ${normalizeHallName(m.hall)}`;
+      if (!groupMap.has(key)) {
+        const g = { key, items: [] };
+        groupMap.set(key, g);
+        groups.push(g);
+      }
+      groupMap.get(key).items.push(m);
+    });
+
+    container.innerHTML = groups.map(g => {
+      const sessCount = g.items.reduce((s, it) => s + ((it.sessions && it.sessions.length) || 0), 0);
+      return `
+        <div class="admin-hall-group-header">
+          <span>${escapeHtml(g.key)}</span>
+          <span class="admin-hall-group-count">${g.items.length} ${getNoun(g.items.length, 'фильм', 'фильма', 'фильмов')} · ${sessCount} ${getNoun(sessCount, 'сеанс', 'сеанса', 'сеансов')}</span>
+        </div>
+        ${g.items.map(buildCard).join('')}
+      `;
+    }).join('');
+  } else {
+    container.innerHTML = movies.map(buildCard).join('');
+  }
+}
+
+function populateAdminTicketMovieFilter() {
+  const selectEl = document.getElementById('adminTicketMovieFilter');
+  if (!selectEl) return;
+  const prevVal = selectEl.value || 'all';
+  const titles = [...new Set((state.tickets || []).map(t => getTicketMovieInfo(t).title))].sort((a, b) => a.localeCompare(b, 'ru'));
+  selectEl.innerHTML = `<option value="all">Все фильмы</option>` +
+    titles.map(title => `<option value="${escapeHtml(title)}">${escapeHtml(title)}</option>`).join('');
+  if (prevVal !== 'all' && titles.includes(prevVal)) {
+    selectEl.value = prevVal;
+  } else {
+    selectEl.value = 'all';
+  }
+}
+
+function setAdminTicketStatusFilter(status, btn) {
+  state.adminTicketStatusFilter = status;
+  document.querySelectorAll('#adminPanelTickets .admin-chip').forEach(c => c.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderAdminTicketsList();
+}
+
+function resetAdminTicketFilters() {
+  const searchEl = document.getElementById('adminTicketSearch');
+  const movieEl = document.getElementById('adminTicketMovieFilter');
+  const cinemaEl = document.getElementById('adminTicketCinemaFilter');
+  if (searchEl) searchEl.value = '';
+  if (movieEl) movieEl.value = 'all';
+  if (cinemaEl) cinemaEl.value = 'all';
+  state.adminTicketStatusFilter = 'all';
+  document.querySelectorAll('#adminPanelTickets .admin-chip').forEach(c => {
+    c.classList.toggle('active', c.getAttribute('data-ticket-status') === 'all');
+  });
+  renderAdminTicketsList();
 }
 
 function renderAdminTicketsList() {
   const container = document.getElementById('adminTicketsList');
+  const summaryEl = document.getElementById('adminTicketsSummaryText');
+  const resetBtn = document.getElementById('adminTicketsResetBtn');
   if (!container) return;
 
-  if (!state.tickets || state.tickets.length === 0) {
+  populateAdminTicketMovieFilter();
+
+  const q = (document.getElementById('adminTicketSearch')?.value || '').trim().toLowerCase();
+  const statusFilter = state.adminTicketStatusFilter || 'all';
+  const movieFilter = document.getElementById('adminTicketMovieFilter')?.value || 'all';
+  const cinemaFilter = document.getElementById('adminTicketCinemaFilter')?.value || 'all';
+
+  const hasActiveFilters = Boolean(q || statusFilter !== 'all' || movieFilter !== 'all' || cinemaFilter !== 'all');
+  if (resetBtn) resetBtn.style.display = hasActiveFilters ? 'inline-block' : 'none';
+
+  const allTickets = (state.tickets || []).slice().reverse();
+  if (allTickets.length === 0) {
+    if (summaryEl) summaryEl.textContent = 'Всего билетов: 0';
     container.innerHTML = `
       <div class="tickets-empty-box" style="padding: 26px 16px;">
         <h3>Заказов пока нет</h3>
@@ -3040,7 +3197,47 @@ function renderAdminTicketsList() {
     return;
   }
 
-  container.innerHTML = state.tickets.slice().reverse().map(t => {
+  const filtered = allTickets.filter(t => {
+    const info = getTicketMovieInfo(t);
+    if (statusFilter !== 'all' && t.status !== statusFilter) return false;
+    if (movieFilter !== 'all' && info.title !== movieFilter) return false;
+    if (cinemaFilter !== 'all' && info.cinema !== cinemaFilter) return false;
+
+    if (q) {
+      const buyer = (t.ownerUsername && t.ownerUsername !== '__guest__') ? `@${t.ownerUsername} ${t.ownerName || ''}` : 'гость';
+      const haystack = [
+        t.id,
+        buyer,
+        info.title,
+        info.cinema,
+        info.hall,
+        info.dateLabel,
+        `ряд ${t.row}`,
+        `место ${t.col}`,
+        `р${t.row}`,
+        `м${t.col}`
+      ].join(' ').toLowerCase();
+      if (!haystack.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const filteredSum = filtered.reduce((sum, t) => sum + (t.price || 0), 0);
+  if (summaryEl) {
+    summaryEl.textContent = `Показано: ${filtered.length} ${getNoun(filtered.length, 'билет', 'билета', 'билетов')} из ${allTickets.length} · ${formatRub(filteredSum)}`;
+  }
+
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div class="tickets-empty-box" style="padding: 26px 16px;">
+        <h3>Билеты не найдены</h3>
+        <p>По выбранным фильтрам ничего не найдено. Попробуйте изменить запрос или сбросить фильтры.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = filtered.map(t => {
     const info = getTicketMovieInfo(t);
     const isActive = t.status === 'active';
     const buyerLabel = t.ownerUsername && t.ownerUsername !== '__guest__'
@@ -3051,7 +3248,7 @@ function renderAdminTicketsList() {
         <div style="min-width: 0;">
           <div style="font-size: 13px; font-weight: 700; color: var(--text-primary);">${escapeHtml(info.title)}</div>
           <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
-            ${escapeHtml(info.dateLabel)} · Ряд ${t.row}, Место ${t.col}${t.isVip ? ' (VIP)' : ''}
+            ${escapeHtml(info.dateLabel)} · ${escapeHtml(info.cinema)} (${escapeHtml(info.hall)}) · Ряд ${t.row}, Место ${t.col}${t.isVip ? ' (VIP)' : ''}
           </div>
           <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
             Код ${escapeHtml(t.id)} · Покупатель: <b>${escapeHtml(buyerLabel)}</b> · ${formatRub(t.price)}
@@ -3140,6 +3337,361 @@ function toggleUserAdminRole(targetUsername) {
   renderAdminUsersList();
 }
 
+// ==================== HALL SCHEDULE & CONFLICT PREVENTION ENGINE ====================
+const HALL_TURNOVER_MINUTES = 20; // Cleaning + trailers buffer between screenings
+
+function normalizeHallName(rawHall) {
+  const cleaned = String(rawHall || 'Зал 1').split('(')[0].trim();
+  if (/vip/i.test(cleaned)) return 'VIP Зал';
+  const numMatch = cleaned.match(/зал\s*(\d+)/i);
+  if (numMatch) return `Зал ${numMatch[1]}`;
+  return cleaned || 'Зал 1';
+}
+
+function parseDurationMinutes(durStr) {
+  const s = String(durStr || '').toLowerCase();
+  let total = 0;
+  const hMatch = s.match(/(\d+)\s*ч/);
+  const mMatch = s.match(/(\d+)\s*мин/);
+  if (hMatch) total += parseInt(hMatch[1], 10) * 60;
+  if (mMatch) total += parseInt(mMatch[1], 10);
+  if (total === 0) {
+    const plainNum = parseInt(s.replace(/\D/g, ''), 10);
+    if (!isNaN(plainNum) && plainNum >= 30 && plainNum <= 400) total = plainNum;
+  }
+  return total > 0 ? total : 120;
+}
+
+// Cinema business day runs from 06:00 (360) to 05:59 next morning (1799)
+function parseTimeToCinemaMinutes(timeStr) {
+  const match = String(timeStr || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return null;
+  const h = parseInt(match[1], 10);
+  const m = parseInt(match[2], 10);
+  if (h < 0 || h > 23 || m < 0 || m > 59) return null;
+  const base = h * 60 + m;
+  return h < 6 ? base + 1440 : base;
+}
+
+function formatCinemaMinutes(totalMin) {
+  const wrapped = ((totalMin % 1440) + 1440) % 1440;
+  const h = Math.floor(wrapped / 60);
+  const m = wrapped % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+function getHallBusyIntervals(cinema, hall, datePart, excludeMovieId = '') {
+  const targetCinema = String(cinema || '').trim().toLowerCase();
+  const targetHall = normalizeHallName(hall).toLowerCase();
+  const targetDate = String(datePart || '').trim().toLowerCase();
+
+  const intervals = [];
+  Object.values(MOVIES_DATA).forEach(m => {
+    if (excludeMovieId && m.id === excludeMovieId) return;
+    const mCinema = String(m.cinema || '').trim().toLowerCase();
+    const mHall = normalizeHallName(m.hall).toLowerCase();
+    const mDate = String((m.date || '').split('·')[0] || '').trim().toLowerCase();
+
+    if (mCinema !== targetCinema || mHall !== targetHall || mDate !== targetDate) return;
+
+    const durMin = parseDurationMinutes(m.duration);
+    const slotMin = durMin + HALL_TURNOVER_MINUTES;
+
+    (m.sessions || []).forEach(sess => {
+      const start = parseTimeToCinemaMinutes(sess);
+      if (start === null) return;
+      intervals.push({
+        movieId: m.id,
+        movieTitle: m.title,
+        start,
+        endMovie: start + durMin,
+        end: start + slotMin,
+        startLabel: formatCinemaMinutes(start),
+        endLabel: formatCinemaMinutes(start + slotMin)
+      });
+    });
+  });
+
+  intervals.sort((a, b) => a.start - b.start);
+  return intervals;
+}
+
+function intervalsOverlap(aStart, aEnd, bStart, bEnd) {
+  return aStart < bEnd && bStart < aEnd;
+}
+
+function validateProposedSessions(cinema, hall, datePart, durationStr, sessionsArr, excludeMovieId = '') {
+  const durMin = parseDurationMinutes(durationStr);
+  const slotMin = durMin + HALL_TURNOVER_MINUTES;
+  const busyIntervals = getHallBusyIntervals(cinema, hall, datePart, excludeMovieId);
+  const conflicts = [];
+  const parsedIntervals = [];
+
+  sessionsArr.forEach(raw => {
+    const start = parseTimeToCinemaMinutes(raw);
+    if (start === null) {
+      conflicts.push(`Неверный формат времени «${raw}» — используйте ЧЧ:ММ (например, 18:30)`);
+      return;
+    }
+    const end = start + slotMin;
+    const label = `${formatCinemaMinutes(start)}–${formatCinemaMinutes(end)}`;
+
+    // Check against other movies in the same cinema + hall + date
+    busyIntervals.forEach(b => {
+      if (intervalsOverlap(start, end, b.start, b.end)) {
+        conflicts.push(`Сеанс ${formatCinemaMinutes(start)} (${label}) пересекается с «${b.movieTitle}» (${b.startLabel}–${b.endLabel})`);
+      }
+    });
+
+    // Check against other sessions of this same movie
+    parsedIntervals.forEach(p => {
+      if (intervalsOverlap(start, end, p.start, p.end)) {
+        conflicts.push(`Сеанс ${formatCinemaMinutes(start)} накладывается на свой же сеанс ${p.startLabel} (нужно минимум ${slotMin} мин между началами)`);
+      }
+    });
+
+    parsedIntervals.push({
+      start,
+      end,
+      startLabel: formatCinemaMinutes(start),
+      endLabel: formatCinemaMinutes(end)
+    });
+  });
+
+  return {
+    valid: conflicts.length === 0 && parsedIntervals.length > 0,
+    conflicts,
+    durMin,
+    slotMin,
+    busyIntervals,
+    parsedIntervals
+  };
+}
+
+function computeFreeSuggestedSlots(busyIntervals, proposedIntervals, slotMin) {
+  const allOccupied = [...busyIntervals, ...proposedIntervals];
+  const suggestions = [];
+  // Scan 10:00 (600) to 02:30 next day (1590) in 30-minute steps
+  for (let t = 600; t <= 1590; t += 30) {
+    const tEnd = t + slotMin;
+    const clashesExisting = allOccupied.some(b => intervalsOverlap(t, tEnd, b.start, b.end));
+    if (clashesExisting) continue;
+
+    // Avoid crowding suggestions right next to each other; keep at least 90 min spacing between suggestions
+    const tooCloseToPrev = suggestions.some(s => Math.abs(t - s) < Math.max(90, Math.min(slotMin, 150)));
+    if (tooCloseToPrev) continue;
+
+    suggestions.push(t);
+    if (suggestions.length >= 6) break;
+  }
+  return suggestions.map(formatCinemaMinutes);
+}
+
+function renderAdminSelectedSessionsChips() {
+  const bar = document.getElementById('adminSelectedSessionsChips');
+  const clearBtn = document.getElementById('adminClearSessionsBtn');
+  const hiddenInput = document.getElementById('adminMovieSessions');
+
+  const list = state.adminSelectedSessions || [];
+  if (hiddenInput) hiddenInput.value = list.join(', ');
+  if (clearBtn) clearBtn.style.display = list.length > 0 ? 'inline-block' : 'none';
+  if (!bar) return;
+
+  if (list.length === 0) {
+    bar.innerHTML = `<span class="selected-sessions-empty">Выберите свободное время в сетке ниже</span>`;
+    return;
+  }
+
+  bar.innerHTML = list.map(timeStr => `
+    <button type="button" class="selected-session-chip" onclick="toggleScheduleSlot('${escapeHtml(timeStr)}')" title="Нажмите, чтобы убрать сеанс">
+      <span>${escapeHtml(timeStr)}</span>
+      <span aria-hidden="true">✕</span>
+    </button>
+  `).join('');
+}
+
+function onAdminScheduleParamChange() {
+  const editId = document.getElementById('adminEditMovieId')?.value.trim() || '';
+  const cinema = document.getElementById('adminMovieCinema')?.value || 'Руськино';
+  const hall = document.getElementById('adminMovieHall')?.value || 'Зал 1';
+  const datePart = document.getElementById('adminMovieDate')?.value.trim() || '17 ноября';
+  const durationStr = document.getElementById('adminMovieDuration')?.value.trim() || '2 ч 00 мин';
+
+  const durMin = parseDurationMinutes(durationStr);
+  const slotMin = durMin + HALL_TURNOVER_MINUTES;
+  const busyIntervals = getHallBusyIntervals(cinema, hall, datePart, editId);
+
+  // Automatically drop any previously clicked slot that no longer fits after hall/date/duration change
+  const kept = [];
+  const keptIntervals = [];
+  let removedCount = 0;
+
+  (state.adminSelectedSessions || []).forEach(s => {
+    const start = parseTimeToCinemaMinutes(s);
+    if (start === null) {
+      removedCount++;
+      return;
+    }
+    const end = start + slotMin;
+    const clashesOther = busyIntervals.some(b => intervalsOverlap(start, end, b.start, b.end));
+    const clashesSelf = keptIntervals.some(p => intervalsOverlap(start, end, p.start, p.end));
+    if (clashesOther || clashesSelf) {
+      removedCount++;
+      return;
+    }
+    kept.push(formatCinemaMinutes(start));
+    keptIntervals.push({ start, end });
+  });
+
+  if (removedCount > 0) {
+    state.adminSelectedSessions = kept;
+    showToast('Часть выбранных слотов снята из-за занятости зала — выберите свободное время');
+  }
+
+  updateAdminScheduleHelper();
+}
+
+function toggleScheduleSlot(timeStr) {
+  const targetMin = parseTimeToCinemaMinutes(timeStr);
+  if (targetMin === null) return;
+
+  const current = (state.adminSelectedSessions || []).slice();
+  const existingIdx = current.findIndex(s => parseTimeToCinemaMinutes(s) === targetMin);
+
+  if (existingIdx !== -1) {
+    current.splice(existingIdx, 1);
+  } else {
+    const editId = document.getElementById('adminEditMovieId')?.value.trim() || '';
+    const cinema = document.getElementById('adminMovieCinema')?.value || 'Руськино';
+    const hall = document.getElementById('adminMovieHall')?.value || 'Зал 1';
+    const datePart = document.getElementById('adminMovieDate')?.value.trim() || '17 ноября';
+    const durationStr = document.getElementById('adminMovieDuration')?.value.trim() || '2 ч 00 мин';
+
+    const testCheck = validateProposedSessions(cinema, hall, datePart, durationStr, [...current, timeStr], editId);
+    if (!testCheck.valid) {
+      showToast('Это время занято или пересекается с другим сеансом');
+      return;
+    }
+    current.push(formatCinemaMinutes(targetMin));
+  }
+
+  current.sort((a, b) => {
+    const pa = parseTimeToCinemaMinutes(a);
+    const pb = parseTimeToCinemaMinutes(b);
+    return (pa ?? 9999) - (pb ?? 9999);
+  });
+
+  state.adminSelectedSessions = current;
+  updateAdminScheduleHelper();
+}
+
+function clearAdminSessions() {
+  state.adminSelectedSessions = [];
+  updateAdminScheduleHelper();
+}
+
+function updateAdminScheduleHelper() {
+  renderAdminSelectedSessionsChips();
+
+  const box = document.getElementById('adminScheduleHelperBox');
+  const saveBtn = document.getElementById('adminMovieSaveBtn');
+  if (!box) return;
+
+  const editId = document.getElementById('adminEditMovieId')?.value.trim() || '';
+  const cinema = document.getElementById('adminMovieCinema')?.value || 'Руськино';
+  const hall = document.getElementById('adminMovieHall')?.value || 'Зал 1';
+  const datePart = document.getElementById('adminMovieDate')?.value.trim() || '17 ноября';
+  const durationStr = document.getElementById('adminMovieDuration')?.value.trim() || '2 ч 00 мин';
+  const sessionsArr = (state.adminSelectedSessions || []).slice();
+
+  const check = validateProposedSessions(cinema, hall, datePart, durationStr, sessionsArr, editId);
+
+  // Disable Save button until at least one valid, non-overlapping slot is picked
+  if (saveBtn) {
+    saveBtn.disabled = !check.valid;
+  }
+
+  const busyHtml = check.busyIntervals.length === 0
+    ? `<div class="schedule-free-empty">На дату «${escapeHtml(datePart)}» зал полностью свободен</div>`
+    : `<div class="schedule-busy-list">
+         ${check.busyIntervals.map(b => `
+           <div class="schedule-busy-item">
+             <span class="schedule-busy-time">${b.startLabel} – ${b.endLabel}</span>
+             <span class="schedule-busy-movie">${escapeHtml(b.movieTitle)}</span>
+           </div>
+         `).join('')}
+       </div>`;
+
+  // Build interactive 30-min slot grid from 10:00 (600) to 02:30 next day (1590)
+  const selectedStarts = new Set(check.parsedIntervals.map(p => p.start));
+  const slotButtons = [];
+  for (let t = 600; t <= 1590; t += 30) {
+    const label = formatCinemaMinutes(t);
+    const tEnd = t + check.slotMin;
+    const isSelected = selectedStarts.has(t);
+
+    const busyMatch = check.busyIntervals.find(b => intervalsOverlap(t, tEnd, b.start, b.end));
+    const selfMatch = !isSelected && check.parsedIntervals.find(p => intervalsOverlap(t, tEnd, p.start, p.end));
+
+    if (isSelected && !busyMatch) {
+      slotButtons.push(
+        `<button type="button" class="schedule-time-slot selected" onclick="toggleScheduleSlot('${label}')" title="Выбрано (${label}–${formatCinemaMinutes(tEnd)}). Нажмите, чтобы убрать">${label}</button>`
+      );
+    } else if (busyMatch) {
+      slotButtons.push(
+        `<button type="button" class="schedule-time-slot busy" disabled title="Занято: ${escapeHtml(busyMatch.movieTitle)} (${busyMatch.startLabel}–${busyMatch.endLabel})">${label}</button>`
+      );
+    } else if (selfMatch) {
+      slotButtons.push(
+        `<button type="button" class="schedule-time-slot busy" disabled title="Пересекается с выбранным сеансом ${selfMatch.startLabel}–${selfMatch.endLabel}">${label}</button>`
+      );
+    } else {
+      slotButtons.push(
+        `<button type="button" class="schedule-time-slot" onclick="toggleScheduleSlot('${label}')" title="Свободно: поставить на ${label} (${label}–${formatCinemaMinutes(tEnd)})">${label}</button>`
+      );
+    }
+  }
+
+  let statusHtml = '';
+  if (sessionsArr.length === 0) {
+    statusHtml = `<div class="schedule-status-banner info">Нажмите на один или несколько свободных слотов в сетке выше</div>`;
+  } else if (check.conflicts.length > 0) {
+    statusHtml = `
+      <div class="schedule-status-banner conflict">
+        Обнаружены пересечения (${check.conflicts.length}):
+        <ul class="schedule-conflict-list">
+          ${check.conflicts.map(c => `<li>${escapeHtml(c)}</li>`).join('')}
+        </ul>
+      </div>
+    `;
+  } else {
+    statusHtml = `<div class="schedule-status-banner ok">Выбрано сеансов: ${sessionsArr.length} · Конфликтов нет</div>`;
+  }
+
+  box.innerHTML = `
+    <div class="schedule-box-header">
+      <span class="schedule-box-title">${escapeHtml(cinema)} · ${escapeHtml(normalizeHallName(hall))} · ${escapeHtml(datePart)}</span>
+      <span class="schedule-box-duration">Слот: ${check.durMin} + ${HALL_TURNOVER_MINUTES} мин</span>
+    </div>
+    <div>
+      <div class="schedule-sub-label">Занятые интервалы других фильмов в этом зале:</div>
+      ${busyHtml}
+    </div>
+    <div>
+      <div class="schedule-picker-legend">
+        <span class="schedule-sub-label" style="margin-bottom: 0;">Нажмите на свободное время для выбора:</span>
+        <span class="schedule-legend-dots">
+          <span><i class="schedule-dot free"></i>Свободно</span>
+          <span><i class="schedule-dot picked"></i>Выбрано</span>
+          <span><i class="schedule-dot busy"></i>Занято</span>
+        </span>
+      </div>
+      <div class="schedule-picker-grid">${slotButtons.join('')}</div>
+    </div>
+    ${statusHtml}
+  `;
+}
+
 // Open Add / Edit Movie Modal
 function openAdminMovieModal(movieId = null) {
   if (!isCurrentUserAdmin()) {
@@ -3168,10 +3720,10 @@ function openAdminMovieModal(movieId = null) {
     document.getElementById('adminMovieRating').value = m.rating || '8.0';
     document.getElementById('adminMovieDuration').value = m.duration || '2 ч 00 мин';
     document.getElementById('adminMovieCinema').value = m.cinema || 'Руськино';
-    document.getElementById('adminMovieHall').value = m.hall || 'Зал 1';
+    document.getElementById('adminMovieHall').value = normalizeHallName(m.hall || 'Зал 1');
     document.getElementById('adminMovieFormat').value = m.format || '2D';
     document.getElementById('adminMovieDate').value = (m.date || '17 ноября').split('·')[0].trim();
-    document.getElementById('adminMovieSessions').value = (m.sessions || ['18:00']).join(', ');
+    state.adminSelectedSessions = (m.sessions || []).slice();
     document.getElementById('adminMoviePrice').value = m.price || 1200;
     document.getElementById('adminMovieVipPrice').value = m.vipPrice || 1600;
     document.getElementById('adminMovieNightOnly').checked = Boolean(m.isNightOnly);
@@ -3195,7 +3747,7 @@ function openAdminMovieModal(movieId = null) {
     document.getElementById('adminMovieHall').value = 'Зал 1';
     document.getElementById('adminMovieFormat').value = '2D Dolby Atmos';
     document.getElementById('adminMovieDate').value = '17 ноября';
-    document.getElementById('adminMovieSessions').value = '15:00, 18:30, 21:00';
+    state.adminSelectedSessions = [];
     document.getElementById('adminMoviePrice').value = 1200;
     document.getElementById('adminMovieVipPrice').value = 1600;
     document.getElementById('adminMovieNightOnly').checked = false;
@@ -3207,24 +3759,16 @@ function openAdminMovieModal(movieId = null) {
     document.getElementById('adminMovieDesc').value = '';
   }
 
+  updateAdminScheduleHelper();
+
   const modal = document.getElementById('adminMovieModal');
   if (modal) modal.classList.add('open');
 }
 
 function onAdminCategoryChange(category) {
   const nightCheck = document.getElementById('adminMovieNightOnly');
-  const sessionsEl = document.getElementById('adminMovieSessions');
-
-  if (category === 'horror') {
-    if (nightCheck) nightCheck.checked = true;
-    if (sessionsEl && sessionsEl.value.trim() === '15:00, 18:30, 21:00') {
-      sessionsEl.value = '23:15, 00:30, 01:45';
-    }
-  } else {
-    if (nightCheck) nightCheck.checked = false;
-    if (sessionsEl && sessionsEl.value.trim() === '23:15, 00:30, 01:45') {
-      sessionsEl.value = '15:00, 18:30, 21:00';
-    }
+  if (nightCheck) {
+    nightCheck.checked = (category === 'horror');
   }
 }
 
@@ -3316,12 +3860,25 @@ function saveAdminMovie() {
   const format = document.getElementById('adminMovieFormat').value;
   const datePart = document.getElementById('adminMovieDate').value.trim() || '17 ноября';
 
-  const sessionsRaw = document.getElementById('adminMovieSessions').value;
-  const sessions = sessionsRaw.split(',').map(s => s.trim()).filter(Boolean);
+  const sessions = (state.adminSelectedSessions || []).slice();
   if (sessions.length === 0) {
-    showFormErr('Укажите хотя бы одно время сеанса (например: 18:00, 20:30)');
+    showFormErr('Выберите хотя бы одно свободное время сеанса в сетке');
     return;
   }
+
+  // Strictly block hall/time overlaps with existing movies or self-overlapping sessions
+  const scheduleCheck = validateProposedSessions(cinema, hall, datePart, duration, sessions, editId);
+  updateAdminScheduleHelper();
+  if (!scheduleCheck.valid) {
+    showFormErr(scheduleCheck.conflicts[0] || 'В этом зале на выбранное время уже стоит другой сеанс');
+    return;
+  }
+
+  // Sort normalized sessions chronologically within the cinema day
+  const normalizedSessions = scheduleCheck.parsedIntervals
+    .slice()
+    .sort((a, b) => a.start - b.start)
+    .map(p => p.startLabel);
 
   const price = Math.max(1, parseInt(document.getElementById('adminMoviePrice').value, 10) || 1000);
   const vipPrice = Math.max(price, parseInt(document.getElementById('adminMovieVipPrice').value, 10) || (price + 400));
@@ -3361,13 +3918,13 @@ function saveAdminMovie() {
   MOVIES_DATA[movieId] = {
     id: movieId,
     title,
-    date: `${datePart} · ${sessions[0]}`,
-    sessions,
+    date: `${datePart} · ${normalizedSessions[0]}`,
+    sessions: normalizedSessions,
     isNightOnly,
     passportWarning,
     cinema,
     city: state.selectedCity || 'Владимир',
-    hall,
+    hall: normalizeHallName(hall),
     format,
     price,
     vipPrice,
