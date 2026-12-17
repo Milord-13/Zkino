@@ -2888,6 +2888,36 @@ body.phone-mode {
   background: rgba(245, 158, 11, 0.08);
 }
 
+.pay-add-card-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  border: 1.5px dashed var(--border-color);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.pay-add-card-btn:hover {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.pay-add-card-btn.active {
+  border-style: solid;
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.12);
+  color: var(--text-primary);
+}
+
 
 /* ==================== ADMIN PANEL (RBAC & CINEMA CMS) ==================== */
 .admin-header-btn {
@@ -3005,7 +3035,7 @@ body.phone-mode {
 /* Admin Sub-tabs */
 .admin-tabs-nav {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   background: var(--pill-bg);
   border-radius: var(--radius-md);
   padding: 4px;
@@ -3016,14 +3046,15 @@ body.phone-mode {
 .admin-tab-btn {
   background: none;
   border: none;
-  padding: 9px 6px;
-  font-size: 12px;
+  padding: 9px 4px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--text-secondary);
   border-radius: 8px;
   cursor: pointer;
   transition: all var(--transition-fast);
   text-align: center;
+  white-space: nowrap;
 }
 
 .admin-tab-btn.active {
@@ -3281,6 +3312,179 @@ body.phone-mode {
 .admin-status-badge.cancelled {
   background: rgba(239, 68, 68, 0.14);
   color: #ef4444;
+}
+
+.admin-status-badge.refund-done {
+  background: rgba(16, 124, 65, 0.16);
+  color: #107c41;
+}
+
+.admin-input-clear-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.admin-input-clear-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-subtle);
+}
+
+/* Refund Tracking UI (User & Admin) */
+.admin-data-card.refund-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.admin-data-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.refund-status-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.refund-status-box.completed {
+  background: rgba(16, 124, 65, 0.08);
+  border-color: rgba(16, 124, 65, 0.3);
+}
+
+.refund-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.refund-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.refund-pill.processing {
+  background: rgba(245, 158, 11, 0.16);
+  color: #d97706;
+}
+
+.refund-pill.completed {
+  background: rgba(16, 124, 65, 0.16);
+  color: #107c41;
+}
+
+.refund-status-desc {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.refund-card-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.refund-modal-summary {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.refund-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0;
+}
+
+.refund-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.refund-step-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  flex-shrink: 0;
+  border: 1.5px solid var(--border-color);
+  color: var(--text-secondary);
+  background: var(--bg-card);
+}
+
+.refund-step.done .refund-step-dot {
+  background: #107c41;
+  border-color: #107c41;
+  color: #ffffff;
+}
+
+.refund-step.active .refund-step-dot {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: #f59e0b;
+  color: #d97706;
+}
+
+.refund-step-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.refund-step-sub {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 1px;
+}
+
+.refund-note-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.refund-note-box.completed {
+  background: rgba(16, 124, 65, 0.08);
+  border-color: rgba(16, 124, 65, 0.3);
+  color: var(--text-primary);
 }
 
 .admin-status-badge.admin {
@@ -3869,4 +4073,209 @@ body.phone-mode {
   border: 1px solid var(--border-color);
   color: var(--text-secondary);
   font-weight: 500;
+}
+
+
+/* ==================== ADMIN DAILY SCHEDULE BOARD (COLUMNS BY HALL) ==================== */
+.admin-schedule-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.admin-day-pills-bar {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+
+.admin-day-pills-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.admin-day-pill {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 7px 11px;
+  min-width: 66px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  position: relative;
+  flex-shrink: 0;
+  transition: all var(--transition-fast);
+}
+
+.admin-day-pill:hover {
+  border-color: var(--text-primary);
+}
+
+.admin-day-pill.active {
+  background: var(--text-primary);
+  border-color: var(--text-primary);
+}
+
+.admin-day-pill .adp-wd {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+
+.admin-day-pill.active .adp-wd {
+  color: #f59e0b;
+}
+
+.admin-day-pill .adp-date {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.admin-day-pill.active .adp-date {
+  color: var(--bg-card);
+}
+
+.admin-day-pill .adp-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #f59e0b;
+  margin-top: 2px;
+}
+
+.admin-day-pill .adp-dot.empty {
+  background: transparent;
+}
+
+.admin-schedule-columns {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.fluid-mode .admin-schedule-columns {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  align-items: start;
+}
+
+.schedule-hall-col {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-sm);
+}
+
+.schedule-hall-col-head {
+  background: var(--pill-bg);
+  border-bottom: 1px solid var(--border-color);
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.schedule-hall-col-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.schedule-hall-col-meta {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.schedule-hall-col-body {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.schedule-slot-card {
+  background: var(--bg-frame);
+  border: 1px solid var(--border-color);
+  border-left: 3px solid #f59e0b;
+  border-radius: 8px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.schedule-slot-card.is-18 {
+  border-left-color: #dc2626;
+}
+
+.schedule-slot-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.schedule-slot-time-badge {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  padding: 2px 7px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+.schedule-slot-movie-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.schedule-slot-movie-meta {
+  font-size: 11px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.schedule-empty-col {
+  text-align: center;
+  padding: 14px 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.schedule-col-add-btn {
+  width: 100%;
+  background: var(--pill-bg);
+  border: 1px dashed var(--border-color);
+  color: var(--text-primary);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.schedule-col-add-btn:hover {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.1);
 }

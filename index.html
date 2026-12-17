@@ -145,52 +145,9 @@
             <button class="filter-pill" onclick="filterCategory('premiere', this)">Премьеры</button>
           </div>
 
-          <!-- Date Selector Slider with Drag-to-scroll / Swipe -->
+          <!-- Date Selector Slider with Drag-to-scroll / Swipe (Dynamically populated with future dates) -->
           <div class="date-pills-bar draggable-scroll" id="datePillsBar" title="Зажмите и листайте влево/вправо">
-            <button class="date-pill active" onclick="selectDatePill('14 ноября', this)">
-              <span class="dp-day">ЧТ</span>
-              <span class="dp-num">14 ноя</span>
-            </button>
-            <button class="date-pill" onclick="selectDatePill('15 ноября', this)">
-              <span class="dp-day">ПТ</span>
-              <span class="dp-num">15 ноя</span>
-            </button>
-            <button class="date-pill" onclick="selectDatePill('16 ноября', this)">
-              <span class="dp-day">СБ</span>
-              <span class="dp-num">16 ноя</span>
-            </button>
-            <button class="date-pill" onclick="selectDatePill('17 ноября', this)">
-              <span class="dp-day">ВС</span>
-              <span class="dp-num">17 ноя</span>
-            </button>
-            <button class="date-pill" onclick="selectDatePill('18 ноября', this)">
-              <span class="dp-day">ПН</span>
-              <span class="dp-num">18 ноя</span>
-            </button>
-            <button class="date-pill" onclick="selectDatePill('19 ноября', this)">
-              <span class="dp-day">ВТ</span>
-              <span class="dp-num">19 ноя</span>
-            </button>
-            <button class="date-pill" onclick="selectDatePill('20 ноября', this)">
-              <span class="dp-day">СР</span>
-              <span class="dp-num">20 ноя</span>
-            </button>
-            <button class="date-pill" onclick="selectDatePill('21 ноября', this)">
-              <span class="dp-day">ЧТ</span>
-              <span class="dp-num">21 ноя</span>
-            </button>
-            <button class="date-pill" onclick="selectDatePill('22 ноября', this)">
-              <span class="dp-day">ПТ</span>
-              <span class="dp-num">22 ноя</span>
-            </button>
-            <button class="date-pill" onclick="selectDatePill('23 ноября', this)">
-              <span class="dp-day">СБ</span>
-              <span class="dp-num">23 ноя</span>
-            </button>
-            <button class="date-pill" onclick="selectDatePill('24 ноября', this)">
-              <span class="dp-day">ВС</span>
-              <span class="dp-num">24 ноя</span>
-            </button>
+            <!-- Populated dynamically by renderHomeDatePills() -->
           </div>
 
           <!-- Featured Movie Hero Banner (Dynamically Rendered) -->
@@ -540,8 +497,8 @@
           <div class="alert-box success">
             <div class="alert-icon">✓</div>
             <div class="alert-content">
-              <div class="alert-title">Билеты готовы к показу</div>
-              <p class="alert-desc">Каждый билет сохранён в вашем аккаунте. Копии также отправлены на ваш email.</p>
+              <div class="alert-title">Билет готов к показу</div>
+              <p class="alert-desc">Все выбранные места объединены в одном билете в вашем аккаунте. Копия также отправлена на ваш email.</p>
             </div>
           </div>
 
@@ -610,7 +567,7 @@
               <span class="tab-badge" id="badgeTicketsActive">2</span>
             </button>
             <button class="tickets-tab-btn" id="tabTicketsCancelled" onclick="switchTicketsTab('cancelled')">
-              <span>История и отмены</span>
+              <span>Возвраты и отмены</span>
               <span class="tab-badge" id="badgeTicketsCancelled">0</span>
             </button>
           </div>
@@ -797,8 +754,8 @@
               <span class="admin-kpi-val" id="adminKpiSessions">30</span>
             </div>
             <div class="admin-kpi-card">
-              <span class="admin-kpi-label">Фильмов 18+</span>
-              <span class="admin-kpi-val danger" id="adminKpiNight">3</span>
+              <span class="admin-kpi-label">Продано мест</span>
+              <span class="admin-kpi-val" id="adminKpiSeats">3</span>
             </div>
             <div class="admin-kpi-card">
               <span class="admin-kpi-label">Выручка (активные)</span>
@@ -808,13 +765,40 @@
 
           <!-- Admin Section Tabs -->
           <div class="admin-tabs-nav">
-            <button class="admin-tab-btn active" id="adminTabMovies" onclick="switchAdminTab('movies')">Репертуар</button>
+            <button class="admin-tab-btn active" id="adminTabSchedule" onclick="switchAdminTab('schedule')">Расписание</button>
+            <button class="admin-tab-btn" id="adminTabMovies" onclick="switchAdminTab('movies')">Репертуар</button>
             <button class="admin-tab-btn" id="adminTabTickets" onclick="switchAdminTab('tickets')">Билеты</button>
             <button class="admin-tab-btn" id="adminTabUsers" onclick="switchAdminTab('users')">Аккаунты</button>
           </div>
 
+          <!-- TAB 0: DAILY SCHEDULE BOARD (COLUMNS BY HALL) -->
+          <div id="adminPanelSchedule">
+            <div class="admin-schedule-controls">
+              <div class="admin-day-pills-bar draggable-scroll" id="adminScheduleDayPills">
+                <!-- Populated dynamically with future days -->
+              </div>
+
+              <div class="card-row-two-col" style="margin-top: 8px;">
+                <input type="date" class="admin-select-compact" id="adminScheduleDatePicker" onchange="onAdminScheduleDatePick(this.value)" title="Выбрать любой будущий день">
+                <select class="admin-select-compact" id="adminScheduleCinemaFilter" onchange="renderAdminScheduleBoard()">
+                  <option value="all">Все кинотеатры</option>
+                  <option value="Руськино">Руськино</option>
+                  <option value="Киномакс">Киномакс</option>
+                </select>
+              </div>
+
+              <div class="admin-tickets-summary-bar" style="margin-top: 4px;">
+                <span id="adminScheduleDaySummary">Выберите день</span>
+              </div>
+            </div>
+
+            <div class="admin-schedule-columns" id="adminScheduleColumns">
+              <!-- Populated dynamically: column per cinema hall -->
+            </div>
+          </div>
+
           <!-- TAB 1: MOVIES CATALOG CMS -->
-          <div id="adminPanelMovies">
+          <div id="adminPanelMovies" style="display: none;">
             <div class="admin-toolbar">
               <div class="admin-search-box">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -872,6 +856,12 @@
                   <option value="Руськино">Руськино</option>
                   <option value="Киномакс">Киномакс</option>
                 </select>
+              </div>
+
+              <div class="admin-search-box">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <input type="text" id="adminTicketUserFilter" placeholder="Поиск по аккаунту (логин, имя, email)..." oninput="renderAdminTicketsList()" autocomplete="off">
+                <button type="button" class="admin-input-clear-btn" id="adminTicketUserClearBtn" style="display: none;" onclick="clearAdminTicketUserFilter()" aria-label="Очистить поиск аккаунта">✕</button>
               </div>
 
               <div class="admin-tickets-summary-bar">
@@ -986,6 +976,41 @@
       </div>
 
       <button class="btn-primary" onclick="closeModal('qrModal')">
+        Закрыть
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 1B: СТАТУС ВОЗВРАТА ==================== -->
+  <div class="modal-overlay" id="refundStatusModal" onclick="closeModalOnOverlay(event, 'refundStatusModal')">
+    <div class="modal-window">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+        <h2 class="modal-title" style="margin: 0;">Статус возврата</h2>
+        <span class="refund-pill processing" id="refundModalBadge">Выполняется</span>
+      </div>
+
+      <div class="refund-modal-summary">
+        <div style="font-size: 15px; font-weight: 700; color: var(--text-primary);" id="refundModalMovieTitle">Фильм</div>
+        <div style="font-size: 12px; color: var(--text-secondary);" id="refundModalMeta">Сеанс · Места</div>
+        <div style="font-size: 13px; font-weight: 700; color: var(--text-primary); margin-top: 4px;" id="refundModalAmount">Сумма возврата: 0 ₽</div>
+      </div>
+
+      <div class="refund-timeline" id="refundModalTimeline">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="refund-note-box" id="refundModalNote">
+        Заявка в обработке банка. Ошибок нет, средства скоро поступят на карту или счёт СБП.
+      </div>
+
+      <div id="refundModalAdminActions" style="display: none; width: 100%;">
+        <button type="button" class="btn-primary" id="refundModalRefreshBtn" onclick="adminRefreshRefundFromModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          <span>Обновить информацию</span>
+        </button>
+      </div>
+
+      <button type="button" class="btn-secondary" onclick="closeModal('refundStatusModal')">
         Закрыть
       </button>
     </div>
@@ -1559,19 +1584,11 @@
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label" for="adminMovieDate">Дата показа</label>
+          <label class="form-label" for="adminMovieDate">Дата показа (только будущие дни)</label>
           <div class="form-input-wrap">
-            <input type="text" id="adminMovieDate" list="adminDatesList" placeholder="17 ноября" value="17 ноября" oninput="onAdminScheduleParamChange()">
-            <datalist id="adminDatesList">
-              <option value="14 ноября"></option>
-              <option value="15 ноября"></option>
-              <option value="16 ноября"></option>
-              <option value="17 ноября"></option>
-              <option value="18 ноября"></option>
-              <option value="19 ноября"></option>
-              <option value="20 ноября"></option>
-            </datalist>
+            <input type="date" id="adminMovieDate" onchange="onAdminScheduleParamChange()">
           </div>
+          <div class="form-error-msg" id="adminDateErrorMsg">Выберите будущую дату (начиная с завтрашнего дня)</div>
         </div>
       </div>
 

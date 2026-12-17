@@ -10,12 +10,84 @@
  * - Full Spiderman listing in Afisha & Home
  */
 
-// Default Movie Catalog Database (persisted in localStorage so Admin can add/edit/delete)
-const DEFAULT_MOVIES_DATA = {
+// ==================== FUTURE DATE UTILITIES (STRICTLY > TODAY) ====================
+const RU_MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const RU_MONTHS_SHORT = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+const RU_WEEKDAYS_SHORT = ['ВС', 'ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ'];
+const RU_WEEKDAYS_FULL = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
+
+function toLocalIsoDate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function getFutureIsoDate(offsetDays = 1) {
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + offsetDays);
+  return toLocalIsoDate(d);
+}
+
+function getMinAllowedMovieIsoDate() {
+  return getFutureIsoDate(1);
+}
+
+function parseIsoToLocalDate(isoStr) {
+  const m = String(isoStr || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const d = new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10), 12, 0, 0);
+  if (isNaN(d.getTime())) return null;
+  return d;
+}
+
+function isStrictlyFutureIsoDate(isoStr) {
+  const d = parseIsoToLocalDate(isoStr);
+  if (!d) return false;
+  return toLocalIsoDate(d) >= getMinAllowedMovieIsoDate();
+}
+
+function formatIsoDateRu(isoStr) {
+  const d = parseIsoToLocalDate(isoStr);
+  if (!d) return String(isoStr || '');
+  return `${d.getDate()} ${RU_MONTHS_GEN[d.getMonth()]}`;
+}
+
+function formatIsoDateShortRu(isoStr) {
+  const d = parseIsoToLocalDate(isoStr);
+  if (!d) return { wd: '', num: String(isoStr || '') };
+  return {
+    wd: RU_WEEKDAYS_SHORT[d.getDay()],
+    num: `${d.getDate()} ${RU_MONTHS_SHORT[d.getMonth()]}`
+  };
+}
+
+function formatIsoDateFullRu(isoStr) {
+  const d = parseIsoToLocalDate(isoStr);
+  if (!d) return String(isoStr || '');
+  return `${RU_WEEKDAYS_FULL[d.getDay()]}, ${d.getDate()} ${RU_MONTHS_GEN[d.getMonth()]}`;
+}
+
+function getMovieIsoDate(movie) {
+  if (movie && movie.isoDate && parseIsoToLocalDate(movie.isoDate)) {
+    return movie.isoDate;
+  }
+  return getFutureIsoDate(1);
+}
+
+// Default Movie Catalog Database (persisted in localStorage, spread across future days)
+function buildDefaultMoviesData() {
+  const d1 = getFutureIsoDate(1);
+  const d2 = getFutureIsoDate(2);
+  const d3 = getFutureIsoDate(3);
+  const d4 = getFutureIsoDate(4);
+  return {
   'spiderman': {
     id: 'spiderman',
     title: 'Человек паук: новый день',
-    date: '14 ноября · 11:00',
+    isoDate: d1,
+    date: `${formatIsoDateRu(d1)} · 11:00`,
     sessions: ['11:00', '14:00', '17:00', '20:00'],
     isNightOnly: false,
     passportWarning: false,
@@ -47,7 +119,8 @@ const DEFAULT_MOVIES_DATA = {
   'avengers-endgame': {
     id: 'avengers-endgame',
     title: 'Мстители: финал',
-    date: '14 ноября · 12:00',
+    isoDate: d1,
+    date: `${formatIsoDateRu(d1)} · 12:00`,
     sessions: ['12:00', '15:45', '19:30'],
     isNightOnly: false,
     passportWarning: false,
@@ -78,7 +151,8 @@ const DEFAULT_MOVIES_DATA = {
   'avengers-infinity': {
     id: 'avengers-infinity',
     title: 'Мстители: война бесконечности',
-    date: '15 ноября · 12:30',
+    isoDate: d2,
+    date: `${formatIsoDateRu(d2)} · 12:30`,
     sessions: ['12:30', '15:30', '18:30'],
     isNightOnly: false,
     passportWarning: false,
@@ -109,7 +183,8 @@ const DEFAULT_MOVIES_DATA = {
   'kolobok': {
     id: 'kolobok',
     title: 'Колобок',
-    date: '15 ноября · 11:00',
+    isoDate: d2,
+    date: `${formatIsoDateRu(d2)} · 11:00`,
     sessions: ['11:00', '13:15', '15:30', '17:45'],
     isNightOnly: false,
     passportWarning: false,
@@ -140,7 +215,8 @@ const DEFAULT_MOVIES_DATA = {
   'kuzya': {
     id: 'kuzya',
     title: 'Домовёнок Кузя',
-    date: '16 ноября · 11:30',
+    isoDate: d3,
+    date: `${formatIsoDateRu(d3)} · 11:30`,
     sessions: ['11:30', '14:00', '16:30', '19:00'],
     isNightOnly: false,
     passportWarning: false,
@@ -171,7 +247,8 @@ const DEFAULT_MOVIES_DATA = {
   'smile-2': {
     id: 'smile-2',
     title: 'Улыбка 2',
-    date: '15 ноября · 23:30',
+    isoDate: d2,
+    date: `${formatIsoDateRu(d2)} · 23:30`,
     sessions: ['23:30', '02:15'],
     isNightOnly: true,
     passportWarning: true,
@@ -202,7 +279,8 @@ const DEFAULT_MOVIES_DATA = {
   'astral': {
     id: 'astral',
     title: 'Астрал: Красная дверь',
-    date: '16 ноября · 23:00',
+    isoDate: d3,
+    date: `${formatIsoDateRu(d3)} · 23:00`,
     sessions: ['23:00', '01:20'],
     isNightOnly: true,
     passportWarning: true,
@@ -233,7 +311,8 @@ const DEFAULT_MOVIES_DATA = {
   'conjuring': {
     id: 'conjuring',
     title: 'Заклятие 4: Последний обряд',
-    date: '16 ноября · 23:30',
+    isoDate: d4,
+    date: `${formatIsoDateRu(d4)} · 23:30`,
     sessions: ['23:30', '02:15'],
     isNightOnly: true,
     passportWarning: true,
@@ -261,45 +340,69 @@ const DEFAULT_MOVIES_DATA = {
       'assets/still-conjuring-3.jpg'
     ]
   }
-};
+  };
+}
 
+const DEFAULT_MOVIES_DATA = buildDefaultMoviesData();
 const MOVIES_STORAGE_KEY = 'zkino_movies_v2';
 const FEATURED_MOVIE_KEY = 'zkino_featured_movie_v2';
-const SCHEDULE_MIGRATION_KEY = 'zkino_schedule_migrated_v3';
+const SCHEDULE_MIGRATION_KEY = 'zkino_schedule_future_v4';
 
 function cloneDefaultMovies() {
-  return JSON.parse(JSON.stringify(DEFAULT_MOVIES_DATA));
+  return buildDefaultMoviesData();
 }
 
 function loadMoviesCatalog() {
+  const freshDefaults = buildDefaultMoviesData();
   try {
     const raw = localStorage.getItem(MOVIES_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        // One-time migration: align default movies to conflict-free cinema halls & showtimes
-        // while keeping any custom movies the admin has added.
-        if (!localStorage.getItem(SCHEDULE_MIGRATION_KEY)) {
-          Object.keys(DEFAULT_MOVIES_DATA).forEach(defId => {
-            if (parsed[defId]) {
-              parsed[defId].cinema = DEFAULT_MOVIES_DATA[defId].cinema;
-              parsed[defId].hall = DEFAULT_MOVIES_DATA[defId].hall;
-              parsed[defId].date = DEFAULT_MOVIES_DATA[defId].date;
-              parsed[defId].sessions = DEFAULT_MOVIES_DATA[defId].sessions.slice();
-              parsed[defId].duration = DEFAULT_MOVIES_DATA[defId].duration;
+        let changed = false;
+        const needsMigration = !localStorage.getItem(SCHEDULE_MIGRATION_KEY);
+
+        // Migrate / keep default movies always on strictly future days (> today)
+        Object.keys(freshDefaults).forEach(defId => {
+          if (parsed[defId]) {
+            const m = parsed[defId];
+            if (needsMigration || !m.isoDate || !isStrictlyFutureIsoDate(m.isoDate)) {
+              m.cinema = freshDefaults[defId].cinema;
+              m.hall = freshDefaults[defId].hall;
+              m.isoDate = freshDefaults[defId].isoDate;
+              m.date = freshDefaults[defId].date;
+              m.sessions = freshDefaults[defId].sessions.slice();
+              m.duration = freshDefaults[defId].duration;
+              changed = true;
             }
-          });
-          localStorage.setItem(SCHEDULE_MIGRATION_KEY, '1');
-          saveMoviesCatalog(parsed);
+          }
+        });
+
+        // Ensure any custom movies also have a valid future isoDate
+        Object.values(parsed).forEach(m => {
+          if (!freshDefaults[m.id]) {
+            if (!m.isoDate || !isStrictlyFutureIsoDate(m.isoDate)) {
+              const futureIso = getFutureIsoDate(5);
+              m.isoDate = futureIso;
+              const firstTime = (m.sessions && m.sessions[0]) || '18:00';
+              m.date = `${formatIsoDateRu(futureIso)} · ${firstTime}`;
+              changed = true;
+            }
+          }
+        });
+
+        if (needsMigration) {
+          try { localStorage.setItem(SCHEDULE_MIGRATION_KEY, '1'); } catch (e) {}
+          changed = true;
         }
+        if (changed) saveMoviesCatalog(parsed);
         return parsed;
       }
     }
   } catch (e) {}
-  const fresh = cloneDefaultMovies();
   try { localStorage.setItem(SCHEDULE_MIGRATION_KEY, '1'); } catch (e) {}
-  saveMoviesCatalog(fresh);
-  return fresh;
+  saveMoviesCatalog(freshDefaults);
+  return freshDefaults;
 }
 
 function saveMoviesCatalog(catalogObj) {
@@ -382,8 +485,26 @@ const DEFAULT_USERS = [
   }
 ];
 
+const USERS_CLEAN_MIGRATION_KEY = 'zkino_users_clean_v5';
+
 function getUsersDatabase() {
   try {
+    // One-time cleanup requested by user: remove extra test accounts and restore clean bobka + aboba (12345678)
+    if (!localStorage.getItem(USERS_CLEAN_MIGRATION_KEY)) {
+      const cleanUsers = JSON.parse(JSON.stringify(DEFAULT_USERS));
+      saveUsersDatabase(cleanUsers);
+      localStorage.setItem(USERS_CLEAN_MIGRATION_KEY, '1');
+      try {
+        const curRaw = localStorage.getItem('zkino_current_user');
+        if (curRaw) {
+          const cur = JSON.parse(curRaw);
+          const match = cleanUsers.find(u => u.username.toLowerCase() === String(cur.username || '').toLowerCase());
+          localStorage.setItem('zkino_current_user', JSON.stringify(match || cleanUsers[0]));
+        }
+      } catch (e) {}
+      return cleanUsers;
+    }
+
     const raw = localStorage.getItem('zkino_users');
     if (raw) {
       const parsed = JSON.parse(raw);
@@ -406,8 +527,9 @@ function getUsersDatabase() {
       }
     }
   } catch (e) {}
-  saveUsersDatabase(DEFAULT_USERS);
-  return DEFAULT_USERS;
+  const fallback = JSON.parse(JSON.stringify(DEFAULT_USERS));
+  saveUsersDatabase(fallback);
+  return fallback;
 }
 
 function saveUsersDatabase(users) {
@@ -418,13 +540,23 @@ function saveUsersDatabase(users) {
 
 function findUserByCredentials(loginOrPhoneOrEmail) {
   const users = getUsersDatabase();
-  const q = String(loginOrPhoneOrEmail).trim().toLowerCase();
-  return users.find(u => 
-    u.username.toLowerCase() === q ||
-    u.email.toLowerCase() === q ||
-    u.phone.replace(/\D/g, '') === q.replace(/\D/g, '') ||
-    u.phone.toLowerCase() === q
-  );
+  const q = String(loginOrPhoneOrEmail || '').trim().toLowerCase();
+  if (!q) return null;
+  const qDigits = q.replace(/\D/g, '');
+
+  return users.find(u => {
+    const uname = String(u.username || '').trim().toLowerCase();
+    const uemail = String(u.email || '').trim().toLowerCase();
+    const uphone = String(u.phone || '').trim().toLowerCase();
+    const uphoneDigits = uphone.replace(/\D/g, '');
+
+    if (uname && uname === q) return true;
+    if (uemail && uemail === q) return true;
+    if (uphone && uphone === q) return true;
+    // Match by phone digits ONLY when the query actually contains a phone number (>= 6 digits)
+    if (qDigits.length >= 6 && uphoneDigits.length >= 6 && uphoneDigits === qDigits) return true;
+    return false;
+  });
 }
 
 function isCurrentUserAdmin() {
@@ -469,69 +601,220 @@ function getInitialCurrentUser() {
 }
 
 const TICKETS_STORAGE_KEY = 'zkino_tickets_v2';
+const TICKETS_MIGRATION_KEY = 'zkino_tickets_future_v4';
+const TICKETS_GROUP_MIGRATION_KEY = 'zkino_tickets_grouped_v5';
 
-const DEFAULT_TICKETS = [
-  {
-    id: 'ZK-849201-1',
-    ownerUsername: 'bobka',
-    ownerName: 'Bobka',
-    movieId: 'avengers-endgame',
-    movieTitle: 'Мстители: финал',
-    movieThumb: 'assets/poster-avengers-endgame.png',
-    movieCinema: 'Руськино',
-    movieCity: 'Владимир',
-    movieHall: 'Зал 2',
-    movieFormat: '3D Laser',
-    movieAge: '16+',
-    passportWarning: false,
-    sessionDate: '14 ноября',
-    sessionTime: '19:30',
-    row: 5,
-    col: 7,
-    isVip: true,
-    price: 2200,
-    status: 'active',
-    purchasedAt: '14 ноября, 18:45',
-    refundRequestedAt: null,
-    refundAmount: 2200
-  },
-  {
-    id: 'ZK-849201-2',
-    ownerUsername: 'bobka',
-    ownerName: 'Bobka',
-    movieId: 'avengers-endgame',
-    movieTitle: 'Мстители: финал',
-    movieThumb: 'assets/poster-avengers-endgame.png',
-    movieCinema: 'Руськино',
-    movieCity: 'Владимир',
-    movieHall: 'Зал 2',
-    movieFormat: '3D Laser',
-    movieAge: '16+',
-    passportWarning: false,
-    sessionDate: '14 ноября',
-    sessionTime: '19:30',
-    row: 5,
-    col: 8,
-    isVip: true,
-    price: 2200,
-    status: 'active',
-    purchasedAt: '14 ноября, 18:45',
-    refundRequestedAt: null,
-    refundAmount: 2200
+function getTicketSeats(t) {
+  if (!t) return [];
+  if (Array.isArray(t.seats) && t.seats.length > 0) {
+    return t.seats
+      .map(s => ({ row: Number(s.row), col: Number(s.col), isVip: Boolean(s.isVip) }))
+      .sort((a, b) => (a.row - b.row) || (a.col - b.col));
   }
-];
+  if (t.row !== undefined && t.col !== undefined) {
+    return [{ row: Number(t.row), col: Number(t.col), isVip: Boolean(t.isVip) }];
+  }
+  return [];
+}
+
+function formatTicketSeatsText(t, asHtml = false) {
+  const seats = getTicketSeats(t);
+  if (seats.length === 0) return 'Место не указано';
+
+  const byRow = new Map();
+  seats.forEach(s => {
+    if (!byRow.has(s.row)) byRow.set(s.row, []);
+    byRow.get(s.row).push(s);
+  });
+
+  const parts = [];
+  let hasAnyVip = false;
+  for (const [rowNum, rowSeats] of byRow.entries()) {
+    const cols = rowSeats.map(s => s.col).join(', ');
+    if (rowSeats.some(s => s.isVip)) hasAnyVip = true;
+    const seatWord = rowSeats.length === 1 ? 'Место' : 'Места';
+    parts.push(`Ряд ${rowNum} · ${seatWord} ${cols}`);
+  }
+
+  const joined = parts.join('; ');
+  if (!hasAnyVip) return joined;
+  return asHtml
+    ? `${joined} <span class="vip-seat-pill">VIP</span>`
+    : `${joined} (VIP)`;
+}
+
+function mergeSeatArrays(seatsA, seatsB) {
+  const map = new Map();
+  [...(seatsA || []), ...(seatsB || [])].forEach(s => {
+    const row = Number(s.row);
+    const col = Number(s.col);
+    if (!Number.isFinite(row) || !Number.isFinite(col)) return;
+    map.set(`${row}-${col}`, { row, col, isVip: Boolean(s.isVip) });
+  });
+  return Array.from(map.values()).sort((a, b) => (a.row - b.row) || (a.col - b.col));
+}
+
+function groupActiveTicketsByScreening(ticketsArr) {
+  const result = [];
+  const activeByKey = new Map();
+
+  (ticketsArr || []).forEach(rawTicket => {
+    if (!rawTicket) return;
+    const seats = getTicketSeats(rawTicket);
+    const normalized = {
+      ...rawTicket,
+      seats,
+      row: seats[0] ? seats[0].row : rawTicket.row,
+      col: seats[0] ? seats[0].col : rawTicket.col,
+      isVip: seats.some(s => s.isVip)
+    };
+
+    const owner = String(normalized.ownerUsername || '__guest__').toLowerCase();
+    if (normalized.status !== 'active' || owner === '__guest__') {
+      result.push(normalized);
+      return;
+    }
+
+    const key = `${owner}|${normalized.movieId || ''}|${normalized.sessionDate || ''}|${normalized.sessionTime || ''}`;
+    const existing = activeByKey.get(key);
+    if (existing) {
+      const mergedSeats = mergeSeatArrays(existing.seats, normalized.seats);
+      existing.seats = mergedSeats;
+      existing.row = mergedSeats[0] ? mergedSeats[0].row : existing.row;
+      existing.col = mergedSeats[0] ? mergedSeats[0].col : existing.col;
+      existing.isVip = mergedSeats.some(s => s.isVip);
+      existing.price = (Number(existing.price) || 0) + (Number(normalized.price) || 0);
+      existing.refundAmount = (Number(existing.refundAmount) || 0) + (Number(normalized.refundAmount) || Number(normalized.price) || 0);
+      // Clean legacy split suffix like ZK-849201-1 -> ZK-849201
+      if (/^ZK-\d+-\d+$/.test(existing.id)) {
+        const cleanId = existing.id.replace(/-\d+$/, '');
+        if (!result.some(item => item !== existing && item.id === cleanId)) {
+          existing.id = cleanId;
+        }
+      }
+    } else {
+      activeByKey.set(key, normalized);
+      result.push(normalized);
+    }
+  });
+
+  return result;
+}
+
+function buildDefaultTickets() {
+  const d1 = getFutureIsoDate(1);
+  const d1Ru = formatIsoDateRu(d1);
+  return [
+    {
+      id: 'ZK-849201',
+      ownerUsername: 'bobka',
+      ownerName: 'Bobka',
+      movieId: 'avengers-endgame',
+      movieTitle: 'Мстители: финал',
+      movieThumb: 'assets/poster-avengers-endgame.png',
+      movieCinema: 'Руськино',
+      movieCity: 'Владимир',
+      movieHall: 'Зал 2',
+      movieFormat: '3D Laser',
+      movieAge: '16+',
+      passportWarning: false,
+      sessionIsoDate: d1,
+      sessionDate: d1Ru,
+      sessionTime: '19:30',
+      seats: [
+        { row: 5, col: 7, isVip: true },
+        { row: 5, col: 8, isVip: true }
+      ],
+      row: 5,
+      col: 7,
+      isVip: true,
+      price: 4400,
+      status: 'active',
+      purchasedAt: 'Сегодня, 12:15',
+      refundRequestedAt: null,
+      refundAmount: 4400
+    },
+    {
+      id: 'ZK-849305',
+      ownerUsername: 'aboba',
+      ownerName: 'Aboba',
+      movieId: 'spiderman',
+      movieTitle: 'Человек паук: новый день',
+      movieThumb: 'assets/poster-spiderman.png',
+      movieCinema: 'Руськино',
+      movieCity: 'Владимир',
+      movieHall: 'Зал 1',
+      movieFormat: 'IMAX 3D',
+      movieAge: '16+',
+      passportWarning: false,
+      sessionIsoDate: d1,
+      sessionDate: d1Ru,
+      sessionTime: '14:00',
+      seats: [
+        { row: 4, col: 2, isVip: false }
+      ],
+      row: 4,
+      col: 2,
+      isVip: false,
+      price: 1800,
+      status: 'active',
+      purchasedAt: 'Сегодня, 14:20',
+      refundRequestedAt: null,
+      refundAmount: 1800
+    }
+  ];
+}
 
 function loadTicketsDatabase() {
+  const defaults = buildDefaultTickets();
+  const d1 = getFutureIsoDate(1);
+  const d1Ru = formatIsoDateRu(d1);
   try {
     const raw = localStorage.getItem(TICKETS_STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
+      let parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        let changed = false;
+        if (!localStorage.getItem(TICKETS_MIGRATION_KEY)) {
+          // Refresh outdated default tickets to future date
+          parsed.forEach(t => {
+            if (t.id === 'ZK-849201-1' || t.id === 'ZK-849201-2' || t.id === 'ZK-849201') {
+              t.sessionIsoDate = d1;
+              t.sessionDate = d1Ru;
+              t.sessionTime = '19:30';
+              t.movieHall = 'Зал 2';
+              changed = true;
+            }
+          });
+          // Ensure demo ticket from aboba exists so admin can immediately verify multi-account tickets
+          if (!parsed.some(t => (t.ownerUsername || '').toLowerCase() === 'aboba')) {
+            parsed.push(defaults[1]);
+            changed = true;
+          }
+          try { localStorage.setItem(TICKETS_MIGRATION_KEY, '1'); } catch (e) {}
+        }
+        if (!localStorage.getItem(TICKETS_GROUP_MIGRATION_KEY)) {
+          parsed = groupActiveTicketsByScreening(parsed);
+          changed = true;
+          try { localStorage.setItem(TICKETS_GROUP_MIGRATION_KEY, '1'); } catch (e) {}
+        }
+        // Completed refunds disappear once the page is closed/reloaded
+        const withoutCompletedRefunds = parsed.filter(t => !(t && t.status === 'cancelled' && t.refundStatus === 'completed'));
+        if (withoutCompletedRefunds.length !== parsed.length) {
+          parsed = withoutCompletedRefunds;
+          changed = true;
+        }
+        if (changed) saveTicketsDatabase(parsed);
+        return parsed;
+      }
     }
   } catch (e) {}
-  const fresh = JSON.parse(JSON.stringify(DEFAULT_TICKETS));
-  saveTicketsDatabase(fresh);
-  return fresh;
+  try {
+    localStorage.setItem(TICKETS_MIGRATION_KEY, '1');
+    localStorage.setItem(TICKETS_GROUP_MIGRATION_KEY, '1');
+  } catch (e) {}
+  saveTicketsDatabase(defaults);
+  return defaults;
 }
 
 function saveTicketsDatabase(ticketsArr) {
@@ -544,6 +827,22 @@ function getCurrentUserTickets() {
   if (!state.isLoggedIn || !state.user) return [];
   const uname = (state.user.username || '').toLowerCase();
   return (state.tickets || []).filter(t => (t.ownerUsername || '').toLowerCase() === uname);
+}
+
+function getTicketRefundStatus(t) {
+  return (t && t.refundStatus === 'completed') ? 'completed' : 'processing';
+}
+
+function purgeCompletedRefunds() {
+  if (!Array.isArray(state.tickets)) return false;
+  const before = state.tickets.length;
+  state.tickets = state.tickets.filter(t => !(t && t.status === 'cancelled' && t.refundStatus === 'completed'));
+  if (state.tickets.length !== before) {
+    saveTicketsDatabase(state.tickets);
+    updateUserProfileUI();
+    return true;
+  }
+  return false;
 }
 
 function getTicketMovieInfo(t) {
@@ -585,8 +884,8 @@ const state = {
   currentView: 'home',
   navigationHistory: ['home'],
   currentMovieId: 'avengers-endgame',
-  currentMovieDate: '14 ноября',
-  currentMovieSession: '20:00',
+  currentMovieDate: formatIsoDateRu(getFutureIsoDate(1)),
+  currentMovieSession: '19:30',
   selectedSeats: [],
   isProcessingPayment: false,
   activePaymentMethod: 'card', // 'card' | 'sbp'
@@ -599,16 +898,19 @@ const state = {
   // Individual Tickets Collection persisted in localStorage per account
   tickets: loadTicketsDatabase(),
   pendingCancelTicketId: null, // ticket ID targeted for cancellation
+  activeRefundModalTicketId: null, // ticket ID opened in refund status modal
   activeFilter: 'all',
   activeFormat: 'Все',
-  adminActiveTab: 'movies',
+  adminActiveTab: 'schedule',
+  adminScheduleDateIso: getFutureIsoDate(1),
   adminAgeFilter: 'all',
   adminTicketStatusFilter: 'all',
   adminSelectedSessions: [],
   adminPendingDeleteMovieId: null,
   adminTempPosterDataUrl: '',
   selectedCity: 'Владимир',
-  selectedDate: '14 ноября',
+  selectedDateIso: 'all',
+  selectedDate: 'Все дни',
   theme: 'light', // 'light' | 'dark'
   qrTimerSeconds: 15 * 60,
   qrTimerInterval: null
@@ -688,6 +990,14 @@ function navigateTo(viewName, addToHistory = true) {
     }
   });
 
+  const prevView = state.currentView;
+  if (
+    (prevView === 'admin' && viewName !== 'admin') ||
+    (prevView === 'tickets' && state.activeTicketsTab === 'cancelled' && viewName !== 'tickets')
+  ) {
+    purgeCompletedRefunds();
+  }
+
   if (addToHistory && state.currentView !== viewName) {
     state.navigationHistory.push(viewName);
   }
@@ -760,7 +1070,9 @@ function getOccupiedSeatsSet(movieId, sessionDate, sessionTime) {
     const tDate = t.sessionDate || '';
     const tTime = t.sessionTime || '';
     if (tDate === sessionDate && tTime === sessionTime) {
-      occupied.add(`${t.row}-${t.col}`);
+      getTicketSeats(t).forEach(s => {
+        occupied.add(`${s.row}-${s.col}`);
+      });
     }
   });
   return occupied;
@@ -1053,6 +1365,9 @@ function proceedToPayment() {
   // Update card mockup amount
   document.getElementById('cardMockTotal').textContent = formatRub(total);
 
+  // Default to saved primary card if available (hiding manual fields)
+  state.selectedPaymentCardId = null;
+
   // Render Saved Cards
   renderPaymentSavedCards();
 
@@ -1145,61 +1460,84 @@ function onCardHolderInput(input) {
 
 // Submit Card Payment
 function submitCardPayment() {
-  const cardNum = document.getElementById('cardInputNumber').value.replace(/\s/g, '');
-  if (cardNum.length < 16) {
-    showToast('Введите корректный 16-значный номер карты');
-    return;
-  }
-
-  const exp = document.getElementById('cardInputExpiry').value;
-  if (exp.length < 5) {
-    showToast('Введите срок действия карты (ММ/ГГ)');
-    return;
-  }
-
-  const cvc = document.getElementById('cardInputCvc').value.replace(/\D/g, '');
-  if (!/^\d{3}$/.test(cvc)) {
-    showToast('Введите 3 цифры CVC/CVV кода');
-    return;
-  }
-
-  const holder = document.getElementById('cardInputHolder').value.trim();
-  const errHolder = document.getElementById('cardHolderErrorMsg');
-  if (!holder || /[а-яА-ЯёЁ]/.test(holder) || !/^[A-Z\s]+$/.test(holder)) {
-    if (errHolder) errHolder.classList.add('visible');
-    showToast('Имя на карте должно быть строго латиницей (A-Z)');
-    return;
-  } else if (errHolder) {
-    errHolder.classList.remove('visible');
-  }
-
-  // Optionally save card to profile if checked
-  const saveCheck = document.getElementById('saveCardCheckbox');
-  if (saveCheck && saveCheck.checked && state.isLoggedIn) {
-    if (!state.user.cards) state.user.cards = [];
-    const exists = state.user.cards.some(c => c.number.replace(/\s/g, '') === cardNum);
-    if (!exists) {
-      let brand = 'mir';
-      if (cardNum.startsWith('4')) brand = 'visa';
-      else if (cardNum.startsWith('5')) brand = 'mastercard';
-
-      state.user.cards.push({
-        id: 'card_' + Date.now(),
-        number: document.getElementById('cardInputNumber').value,
-        holder: holder,
-        expiry: exp,
-        brand: brand,
-        isDefault: state.user.cards.length === 0
-      });
-      syncCurrentUserToStorage(state.user);
-    }
-  }
-
   if (state.isProcessingPayment) return;
   if (!state.selectedSeats || state.selectedSeats.length === 0) {
     showToast('Выберите места перед оплатой');
     navigateTo('booking');
     return;
+  }
+
+  const selectedSavedCard = (
+    state.isLoggedIn &&
+    state.user &&
+    Array.isArray(state.user.cards) &&
+    state.selectedPaymentCardId &&
+    state.selectedPaymentCardId !== 'new_card'
+  ) ? state.user.cards.find(c => c.id === state.selectedPaymentCardId) : null;
+
+  let paymentMethodLabel = 'Банковская карта';
+
+  if (selectedSavedCard) {
+    // Paying directly with an already saved card — no manual inputs required
+    const savedLast4 = String(selectedSavedCard.number || '').replace(/\s/g, '').slice(-4);
+    paymentMethodLabel = savedLast4 ? `Банковская карта •••• ${savedLast4}` : 'Банковская карта';
+  } else {
+    const cardNum = document.getElementById('cardInputNumber').value.replace(/\s/g, '');
+    if (cardNum.length < 16) {
+      showToast('Введите корректный 16-значный номер карты');
+      return;
+    }
+
+    const exp = document.getElementById('cardInputExpiry').value;
+    if (exp.length < 5) {
+      showToast('Введите срок действия карты (ММ/ГГ)');
+      return;
+    }
+
+    const cvc = document.getElementById('cardInputCvc').value.replace(/\D/g, '');
+    if (!/^\d{3}$/.test(cvc)) {
+      showToast('Введите 3 цифры CVC/CVV кода');
+      return;
+    }
+
+    const holder = document.getElementById('cardInputHolder').value.trim();
+    const errHolder = document.getElementById('cardHolderErrorMsg');
+    if (!holder || /[а-яА-ЯёЁ]/.test(holder) || !/^[A-Z\s]+$/.test(holder)) {
+      if (errHolder) errHolder.classList.add('visible');
+      showToast('Имя на карте должно быть строго латиницей (A-Z)');
+      return;
+    } else if (errHolder) {
+      errHolder.classList.remove('visible');
+    }
+
+    // Optionally save card to profile if checked
+    const saveCheck = document.getElementById('saveCardCheckbox');
+    if (saveCheck && saveCheck.checked && state.isLoggedIn) {
+      if (!state.user.cards) state.user.cards = [];
+      const existingCard = state.user.cards.find(c => c.number.replace(/\s/g, '') === cardNum);
+      if (!existingCard) {
+        let brand = 'mir';
+        if (cardNum.startsWith('4')) brand = 'visa';
+        else if (cardNum.startsWith('5')) brand = 'mastercard';
+
+        const newSavedCard = {
+          id: 'card_' + Date.now(),
+          number: document.getElementById('cardInputNumber').value,
+          holder: holder,
+          expiry: exp,
+          brand: brand,
+          isDefault: state.user.cards.length === 0
+        };
+        state.user.cards.push(newSavedCard);
+        state.selectedPaymentCardId = newSavedCard.id;
+        syncCurrentUserToStorage(state.user);
+        renderPaymentSavedCards();
+      } else {
+        state.selectedPaymentCardId = existingCard.id;
+      }
+    }
+
+    paymentMethodLabel = `Банковская карта •••• ${cardNum.slice(-4)}`;
   }
 
   state.isProcessingPayment = true;
@@ -1212,7 +1550,7 @@ function submitCardPayment() {
     btn.innerHTML = originalText;
     btn.disabled = false;
     state.isProcessingPayment = false;
-    confirmPaymentSuccess('Банковская карта');
+    confirmPaymentSuccess(paymentMethodLabel);
   }, 1200);
 }
 
@@ -1282,7 +1620,7 @@ function startQrCountdown() {
   state.qrTimerInterval = setInterval(updateTimer, 1000);
 }
 
-// Confirm Payment Success (06) — Creates an individual ticket for EACH selected seat (duplicate-safe)
+// Confirm Payment Success (06) — Combines all seats for the same screening into ONE ticket per account
 function confirmPaymentSuccess(paymentMethodName = 'СБП') {
   if (state.isProcessingPayment) return;
   closeModal('paymentQrModal');
@@ -1315,10 +1653,10 @@ function confirmPaymentSuccess(paymentMethodName = 'СБП') {
   }
 
   state.isProcessingPayment = true;
-  const purchasedSeats = state.selectedSeats.slice();
+  const purchasedSeats = mergeSeatArrays([], state.selectedSeats);
   const seatCount = purchasedSeats.length;
   const total = calculateTotalPrice();
-  const seatsText = purchasedSeats.map(s => `Р${s.row}·М${s.col}${s.isVip ? ' (VIP)' : ''}`).join(', ');
+  const seatsText = formatTicketSeatsText({ seats: purchasedSeats }, false);
 
   // Update success view with the exact chosen session date & time
   document.getElementById('successMovieThumb').src = movie.thumb;
@@ -1326,7 +1664,7 @@ function confirmPaymentSuccess(paymentMethodName = 'СБП') {
   document.getElementById('successMovieDate').textContent = `${sessionDate} · ${sessionTime}`;
   document.getElementById('successMovieCinema').textContent = `${movie.cinema} (г. ${movie.city}) · ${movie.hall}`;
   document.getElementById('successSeatLabel').textContent = `${movie.hall} · ${seatsText}`;
-  document.getElementById('successTicketCount').textContent = `${seatCount} ${getNoun(seatCount, 'билет', 'билета', 'билетов')}`;
+  document.getElementById('successTicketCount').textContent = `${seatCount} ${getNoun(seatCount, 'место', 'места', 'мест')} (1 билет)`;
   document.getElementById('successTicketPrice').textContent = formatRub(total);
   document.getElementById('successTotalPrice').textContent = formatRub(total);
   document.getElementById('successPaymentMethod').textContent = `Оплачено через: ${paymentMethodName}`;
@@ -1345,16 +1683,37 @@ function confirmPaymentSuccess(paymentMethodName = 'СБП') {
   const ownerUsername = (state.isLoggedIn && state.user) ? state.user.username : '__guest__';
   const ownerName = (state.isLoggedIn && state.user) ? (state.user.name || state.user.username) : 'Гость';
 
-  // Generate guaranteed-unique base code
-  let baseBarcode = String(Date.now()).slice(-6);
-  while (state.tickets.some(t => t.id.startsWith(`ZK-${baseBarcode}-`))) {
-    baseBarcode = String(Math.floor(100000 + Math.random() * 900000));
-  }
+  // If this account already has an active ticket for the exact same movie + date + session, merge seats into it
+  const existingTicket = (ownerUsername !== '__guest__')
+    ? state.tickets.find(t =>
+        t.status === 'active' &&
+        (t.ownerUsername || '').toLowerCase() === ownerUsername.toLowerCase() &&
+        t.movieId === movie.id &&
+        (t.sessionDate || '') === sessionDate &&
+        (t.sessionTime || '') === sessionTime
+      )
+    : null;
 
-  purchasedSeats.forEach((seat, idx) => {
-    const seatPrice = seat.isVip ? movie.vipPrice : movie.price;
+  let mergedIntoExisting = false;
+  if (existingTicket) {
+    const mergedSeats = mergeSeatArrays(getTicketSeats(existingTicket), purchasedSeats);
+    existingTicket.seats = mergedSeats;
+    existingTicket.row = mergedSeats[0].row;
+    existingTicket.col = mergedSeats[0].col;
+    existingTicket.isVip = mergedSeats.some(s => s.isVip);
+    existingTicket.price = (Number(existingTicket.price) || 0) + total;
+    existingTicket.refundAmount = existingTicket.price;
+    existingTicket.purchasedAt = purchasedAtLabel;
+    mergedIntoExisting = true;
+  } else {
+    // Generate guaranteed-unique ticket code
+    let baseBarcode = String(Date.now()).slice(-6);
+    while (state.tickets.some(t => t.id === `ZK-${baseBarcode}` || t.id.startsWith(`ZK-${baseBarcode}-`))) {
+      baseBarcode = String(Math.floor(100000 + Math.random() * 900000));
+    }
+
     state.tickets.push({
-      id: `ZK-${baseBarcode}-${idx + 1}`,
+      id: `ZK-${baseBarcode}`,
       ownerUsername,
       ownerName,
       movieId: movie.id,
@@ -1366,18 +1725,20 @@ function confirmPaymentSuccess(paymentMethodName = 'СБП') {
       movieFormat: movie.format,
       movieAge: movie.age,
       passportWarning: Boolean(movie.passportWarning || movie.age === '18+'),
+      sessionIsoDate: movie.isoDate || '',
       sessionDate,
       sessionTime,
-      row: seat.row,
-      col: seat.col,
-      isVip: seat.isVip,
-      price: seatPrice,
+      seats: purchasedSeats,
+      row: purchasedSeats[0].row,
+      col: purchasedSeats[0].col,
+      isVip: purchasedSeats.some(s => s.isVip),
+      price: total,
       status: 'active',
       purchasedAt: purchasedAtLabel,
       refundRequestedAt: null,
-      refundAmount: seatPrice
+      refundAmount: total
     });
-  });
+  }
 
   // Persist tickets and immediately clear selectedSeats so Back/double-click cannot duplicate!
   saveTicketsDatabase(state.tickets);
@@ -1394,7 +1755,11 @@ function confirmPaymentSuccess(paymentMethodName = 'СБП') {
   }
 
   navigateTo('payment-success');
-  showToast(`Успешно оплачено ${seatCount} ${getNoun(seatCount, 'билет', 'билета', 'билетов')}! Билеты сохранены в аккаунте.`);
+  if (mergedIntoExisting) {
+    showToast(`Добавлено ${seatCount} ${getNoun(seatCount, 'место', 'места', 'мест')} к вашему билету на этот сеанс!`);
+  } else {
+    showToast(`Билет на ${seatCount} ${getNoun(seatCount, 'место', 'места', 'мест')} оформлен и сохранён в аккаунте!`);
+  }
 }
 
 // ==================== TICKETS RENDERING & SEPARATION ====================
@@ -1404,6 +1769,9 @@ function confirmPaymentSuccess(paymentMethodName = 'СБП') {
 // 3) Multi-ticket rendering: each seat gets its own separate ticket card
 
 function switchTicketsTab(tab) {
+  if (state.activeTicketsTab === 'cancelled' && tab !== 'cancelled') {
+    purgeCompletedRefunds();
+  }
   state.activeTicketsTab = tab;
   document.getElementById('tabTicketsActive').classList.toggle('active', tab === 'active');
   document.getElementById('tabTicketsCancelled').classList.toggle('active', tab === 'cancelled');
@@ -1471,10 +1839,14 @@ function renderTickets() {
       return;
     }
 
-    // Render EACH ticket individually using its persisted snapshot (never mutates/swaps)
-    activeTickets.forEach((t, idx) => {
+    // Render each ticket (all seats for one screening combined in one voucher)
+    activeTickets.forEach((t) => {
       const info = getTicketMovieInfo(t);
       const is18Plus = info.passportWarning;
+      const seats = getTicketSeats(t);
+      const seatCount = seats.length;
+      const seatCountLabel = `${seatCount} ${getNoun(seatCount, 'место', 'места', 'мест')}`;
+      const seatsHtml = formatTicketSeatsText(t, true);
       const ticketCard = document.createElement('div');
       ticketCard.className = 'ticket-voucher';
       ticketCard.innerHTML = `
@@ -1484,7 +1856,7 @@ function renderTickets() {
         <div class="voucher-header">
           <div class="voucher-status">
             <span class="status-pulse-dot"></span>
-            <span>Билет ${idx + 1} из ${activeTickets.length} · Готов к показу</span>
+            <span>${seatCountLabel} · Готов к показу</span>
           </div>
           <span class="voucher-format">${escapeHtml(info.format)}</span>
         </div>
@@ -1498,7 +1870,7 @@ function renderTickets() {
             <h3 class="event-name">${escapeHtml(info.title)}</h3>
             <span class="event-cinema">${escapeHtml(info.cinema)} (г. ${escapeHtml(info.city)}) · ${escapeHtml(info.hall)}</span>
             <div class="order-seat-info" style="color: #f59e0b; font-weight: 700;">
-              Ряд ${t.row} · Место ${t.col} ${t.isVip ? '<span class="vip-seat-pill">VIP</span>' : ''}
+              ${seatsHtml}
             </div>
             ${is18Plus ? '<div style="font-size: 11px; font-weight: 700; color: #ef4444; margin-top: 4px;">18+ · При входе потребуется оригинал паспорта РФ</div>' : ''}
           </div>
@@ -1520,7 +1892,7 @@ function renderTickets() {
             <span>Показать QR контролеру</span>
           </button>
           <button class="btn-secondary" style="height: 44px; font-size: 13px;" onclick="openCancelModalForTicket('${t.id}')">
-            Отменить этот билет (возврат)
+            ${seatCount > 1 ? `Отменить билет · ${seatCountLabel} (возврат)` : 'Отменить билет (возврат)'}
           </button>
         </div>
       `;
@@ -1551,6 +1923,8 @@ function renderTickets() {
 
     cancelledTickets.forEach((t) => {
       const info = getTicketMovieInfo(t);
+      const seatsText = formatTicketSeatsText(t, false);
+      const isDone = getTicketRefundStatus(t) === 'completed';
       const cancelledCard = document.createElement('div');
       cancelledCard.className = 'order-summary-card cancelled-ticket-item';
       cancelledCard.innerHTML = `
@@ -1563,19 +1937,28 @@ function renderTickets() {
             <h3 class="event-name">${escapeHtml(info.title)}</h3>
             <span class="event-cinema">${escapeHtml(info.cinema)} · ${escapeHtml(info.hall)}</span>
             <div style="font-size: 13px; color: var(--text-secondary); margin-top: 2px;">
-              Ряд ${t.row} · Место ${t.col} ${t.isVip ? '(VIP)' : ''} · Код ${t.id}
+              ${escapeHtml(seatsText)} · Код ${t.id}
             </div>
           </div>
         </div>
         <div class="order-divider"></div>
-        <div style="font-size: 14px; font-weight: 700; color: #ef4444;">Билет отменён · QR-код аннулирован</div>
-        <div class="alert-box warning" style="margin-top: 4px; padding: 10px 12px;">
-          <div class="alert-icon">↺</div>
-          <div class="alert-content">
-            <div class="alert-title">Возврат ${formatRub(t.refundAmount)} запрошен в банк</div>
-            <p class="alert-desc">Сумма вернётся на карту или счёт СБП в течение 1–3 рабочих дней.</p>
+        <div class="refund-status-box ${isDone ? 'completed' : ''}">
+          <div class="refund-status-row">
+            <span class="refund-pill ${isDone ? 'completed' : 'processing'}">
+              ${isDone ? '✓ Возврат выполнен' : '↺ Возврат выполняется'}
+            </span>
+            <span style="font-size: 12px; font-weight: 700; color: var(--text-primary);">${formatRub(t.refundAmount)}</span>
+          </div>
+          <div class="refund-status-desc">
+            ${isDone
+              ? `Возврат успешно выполнен (${escapeHtml(t.refundCheckedAt || 'Сегодня')}). Ошибок не обнаружено — средства зачислены на карту или счёт СБП.`
+              : `Заявка в обработке банка (${escapeHtml(t.refundRequestedAt || 'Сегодня')}). Ошибок нет, скоро деньги придут на вашу карту или счёт СБП (обычно 1–3 рабочих дня).`
+            }
           </div>
         </div>
+        <button type="button" class="btn-secondary" style="height: 40px; font-size: 13px; margin-top: 4px;" onclick="openRefundStatusModal('${t.id}', false)">
+          Подробнее о возврате
+        </button>
       `;
       container.appendChild(cancelledCard);
     });
@@ -1588,9 +1971,12 @@ function openQrModalForTicket(ticketId) {
   if (!ticket) return;
 
   const info = getTicketMovieInfo(ticket);
+  const seatCount = getTicketSeats(ticket).length;
+  const seatsText = formatTicketSeatsText(ticket, false);
+  const countSuffix = seatCount > 1 ? ` (${seatCount} ${getNoun(seatCount, 'место', 'места', 'мест')})` : '';
   document.getElementById('modalQrMovieTitle').textContent = info.title;
   document.getElementById('modalQrDateCinema').textContent = `${info.dateLabel} · ${info.cinema} (г. ${info.city})`;
-  document.getElementById('modalQrSeat').textContent = `${info.hall} · Ряд ${ticket.row} · Место ${ticket.col} ${ticket.isVip ? '(VIP)' : ''}`;
+  document.getElementById('modalQrSeat').textContent = `${info.hall} · ${seatsText}${countSuffix}`;
   document.getElementById('modalQrBarcodeLabel').textContent = `Билет: ${ticket.id}`;
 
   const qrWarning = document.getElementById('qrPassportWarning');
@@ -1609,22 +1995,30 @@ function openCancelModalForTicket(ticketId) {
   if (!ticket) return;
 
   const info = getTicketMovieInfo(ticket);
-  document.getElementById('cancelModalMovieDesc').textContent = `«${info.title}» (${info.dateLabel}), Ряд ${ticket.row}, Место ${ticket.col}`;
+  const seatsText = formatTicketSeatsText(ticket, false);
+  document.getElementById('cancelModalMovieDesc').textContent = `«${info.title}» (${info.dateLabel}), ${seatsText}`;
   document.getElementById('cancelModalRefundAmount').textContent = formatRub(ticket.price);
 
   const modal = document.getElementById('cancelModal');
   if (modal) modal.classList.add('open');
 }
 
-// Confirm Ticket Cancellation (persists & frees seat in hall!)
+// Confirm Ticket Cancellation (persists & frees all seats in hall!)
 function confirmTicketCancellation() {
   closeModal('cancelModal');
   const ticketId = state.pendingCancelTicketId;
   const ticket = state.tickets.find(t => t.id === ticketId);
 
   if (ticket && ticket.status === 'active') {
+    const seatCount = getTicketSeats(ticket).length;
+    const seatsText = formatTicketSeatsText(ticket, false);
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
     ticket.status = 'cancelled';
-    ticket.refundRequestedAt = 'Сегодня';
+    ticket.refundRequestedAt = `Сегодня, ${hh}:${mm}`;
+    ticket.refundStatus = 'processing';
+    ticket.refundCheckedAt = null;
     saveTicketsDatabase(state.tickets);
     renderTickets();
     renderHallGrid();
@@ -1632,9 +2026,132 @@ function confirmTicketCancellation() {
     if (isCurrentUserAdmin()) {
       renderAdminPanel();
     }
-    showToast(`Билет на Место ${ticket.col} отменён, место освобождено. Возврат ${formatRub(ticket.price)} отправлен в банк.`);
+    showToast(`Билет (${seatsText}) отменён, ${seatCount > 1 ? 'места освобождены' : 'место освобождено'}. Возврат ${formatRub(ticket.price)} отправлен в банк.`);
   }
   state.pendingCancelTicketId = null;
+}
+
+// Open Refund Status Details Modal (User & Admin)
+function openRefundStatusModal(ticketId, isAdminMode = false) {
+  const ticket = (state.tickets || []).find(t => t.id === ticketId && t.status === 'cancelled');
+  if (!ticket) return;
+
+  state.activeRefundModalTicketId = ticketId;
+  const info = getTicketMovieInfo(ticket);
+  const seatsText = formatTicketSeatsText(ticket, false);
+  const isDone = getTicketRefundStatus(ticket) === 'completed';
+
+  const badge = document.getElementById('refundModalBadge');
+  const titleEl = document.getElementById('refundModalMovieTitle');
+  const metaEl = document.getElementById('refundModalMeta');
+  const amountEl = document.getElementById('refundModalAmount');
+  const timelineEl = document.getElementById('refundModalTimeline');
+  const noteEl = document.getElementById('refundModalNote');
+  const adminActionsEl = document.getElementById('refundModalAdminActions');
+
+  if (badge) {
+    badge.className = `refund-pill ${isDone ? 'completed' : 'processing'}`;
+    badge.textContent = isDone ? '✓ Возврат выполнен' : '↺ Выполняется';
+  }
+  if (titleEl) titleEl.textContent = info.title;
+  if (metaEl) {
+    const buyerText = isAdminMode
+      ? ` · Покупатель: ${ticket.ownerUsername && ticket.ownerUsername !== '__guest__' ? '@' + ticket.ownerUsername : 'Гость'}`
+      : '';
+    metaEl.textContent = `${info.dateLabel} · ${info.cinema} (${info.hall}) · ${seatsText}${buyerText}`;
+  }
+  if (amountEl) {
+    amountEl.textContent = `Сумма возврата: ${formatRub(ticket.refundAmount)} · Код ${ticket.id}`;
+  }
+  if (timelineEl) {
+    timelineEl.innerHTML = `
+      <div class="refund-step done">
+        <div class="refund-step-dot">✓</div>
+        <div>
+          <div class="refund-step-title">Заявка на возврат создана</div>
+          <div class="refund-step-sub">${escapeHtml(ticket.refundRequestedAt || 'Сегодня')} · Билет аннулирован, места освобождены</div>
+        </div>
+      </div>
+      <div class="refund-step ${isDone ? 'done' : 'active'}">
+        <div class="refund-step-dot">${isDone ? '✓' : '2'}</div>
+        <div>
+          <div class="refund-step-title">${isDone ? 'Проверка банка пройдена' : 'Выполняется обработка банком'}</div>
+          <div class="refund-step-sub">${isDone ? `Проверено (${escapeHtml(ticket.refundCheckedAt || 'Сегодня')}) · Ошибок не обнаружено` : 'Платёжный шлюз обрабатывает возврат, ошибок нет'}</div>
+        </div>
+      </div>
+      <div class="refund-step ${isDone ? 'done' : ''}">
+        <div class="refund-step-dot">${isDone ? '✓' : '3'}</div>
+        <div>
+          <div class="refund-step-title">${isDone ? 'Возврат выполнен' : 'Зачисление средств'}</div>
+          <div class="refund-step-sub">${isDone ? 'Средства успешно возвращены на карту или счёт СБП' : 'Скоро деньги поступят на карту или счёт СБП (1–3 рабочих дня)'}</div>
+        </div>
+      </div>
+    `;
+  }
+  if (noteEl) {
+    noteEl.className = `refund-note-box ${isDone ? 'completed' : ''}`;
+    noteEl.textContent = isDone
+      ? `Возврат ${formatRub(ticket.refundAmount)} успешно выполнен без ошибок. Средства перечислены на счёт покупателя.`
+      : `Возврат выполняется в штатном режиме. Ошибок не выявлено — скоро деньги поступят на карту или счёт СБП.`;
+  }
+  if (adminActionsEl) {
+    adminActionsEl.style.display = (isAdminMode && isCurrentUserAdmin() && !isDone) ? 'block' : 'none';
+  }
+
+  const modal = document.getElementById('refundStatusModal');
+  if (modal) modal.classList.add('open');
+}
+
+// Admin checks refund status in bank -> marks it completed (will auto-disappear after closing refunds view)
+function adminRefreshRefundStatus(ticketId, btnEl = null) {
+  if (!isCurrentUserAdmin()) {
+    showToast('Доступ разрешён только администратору');
+    return;
+  }
+
+  const ticket = (state.tickets || []).find(t => t.id === ticketId && t.status === 'cancelled');
+  if (!ticket) return;
+
+  if (ticket.refundStatus === 'completed') {
+    showToast(`Возврат по билету ${ticket.id} уже выполнен`);
+    return;
+  }
+
+  const originalHtml = btnEl ? btnEl.innerHTML : '';
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.innerHTML = '<span class="spinner-dot"></span> Проверка...';
+  }
+
+  setTimeout(() => {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    ticket.refundStatus = 'completed';
+    ticket.refundCheckedAt = `Сегодня, ${hh}:${mm}`;
+    saveTicketsDatabase(state.tickets);
+
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.innerHTML = originalHtml;
+    }
+
+    renderAdminTicketsList();
+    renderTickets();
+
+    const modal = document.getElementById('refundStatusModal');
+    if (modal && modal.classList.contains('open') && state.activeRefundModalTicketId === ticketId) {
+      openRefundStatusModal(ticketId, true);
+    }
+
+    showToast(`Статус обновлён: ошибок нет, возврат по билету ${ticket.id} выполнен`);
+  }, 550);
+}
+
+function adminRefreshRefundFromModal() {
+  if (!state.activeRefundModalTicketId) return;
+  const btn = document.getElementById('refundModalRefreshBtn');
+  adminRefreshRefundStatus(state.activeRefundModalTicketId, btn);
 }
 
 // Copy ticket code
@@ -1777,11 +2294,39 @@ function filterCategory(cat, btn) {
   renderFeaturedHero();
 }
 
-function selectDatePill(dateStr, btn) {
-  state.selectedDate = dateStr;
-  document.querySelectorAll('.date-pill').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  showToast(`Выбрана дата: ${dateStr}`);
+function renderHomeDatePills() {
+  const bar = document.getElementById('datePillsBar');
+  if (!bar) return;
+
+  const activeIso = state.selectedDateIso || 'all';
+  const pills = [];
+  pills.push(`
+    <button class="date-pill ${activeIso === 'all' ? 'active' : ''}" onclick="selectDatePill('all', this)">
+      <span class="dp-day">ВСЕ</span>
+      <span class="dp-num">Все дни</span>
+    </button>
+  `);
+
+  for (let i = 1; i <= 10; i++) {
+    const iso = getFutureIsoDate(i);
+    const { wd, num } = formatIsoDateShortRu(iso);
+    pills.push(`
+      <button class="date-pill ${activeIso === iso ? 'active' : ''}" onclick="selectDatePill('${iso}', this)">
+        <span class="dp-day">${wd}</span>
+        <span class="dp-num">${num}</span>
+      </button>
+    `);
+  }
+  bar.innerHTML = pills.join('');
+}
+
+function selectDatePill(isoOrAll, btn) {
+  state.selectedDateIso = isoOrAll || 'all';
+  state.selectedDate = (isoOrAll === 'all') ? 'Все дни' : formatIsoDateRu(isoOrAll);
+  document.querySelectorAll('#datePillsBar .date-pill').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderHomeMovies();
+  showToast(isoOrAll === 'all' ? 'Показаны сеансы на все дни' : `Выбрана дата: ${state.selectedDate}`);
 }
 
 function selectFormatPill(formatStr, btn) {
@@ -2557,63 +3102,73 @@ function handleAddNewCardSubmit() {
 function renderPaymentSavedCards() {
   const section = document.getElementById('paymentSavedCardsSection');
   const container = document.getElementById('paymentSavedCardsList');
+  const manualWrap = document.getElementById('manualCardInputsWrap');
   if (!section || !container) return;
 
-  if (!state.isLoggedIn || !state.user.cards || state.user.cards.length === 0) {
+  const hasSavedCards = Boolean(state.isLoggedIn && state.user && Array.isArray(state.user.cards) && state.user.cards.length > 0);
+
+  if (!hasSavedCards) {
     section.style.display = 'none';
+    state.selectedPaymentCardId = 'new_card';
+    if (manualWrap) manualWrap.style.display = 'block';
     return;
   }
 
   section.style.display = 'block';
 
-  // Find default card
+  // Ensure selectedPaymentCardId points to a valid saved card or 'new_card'
   const defaultCard = state.user.cards.find(c => c.isDefault) || state.user.cards[0];
-  if (!state.selectedPaymentCardId && defaultCard) {
+  const isValidSaved = state.user.cards.some(c => c.id === state.selectedPaymentCardId);
+  if (state.selectedPaymentCardId !== 'new_card' && !isValidSaved && defaultCard) {
     state.selectedPaymentCardId = defaultCard.id;
   }
+
+  const isNewCardSel = (state.selectedPaymentCardId === 'new_card');
 
   let html = `<div style="display: flex; flex-direction: column; gap: 8px;">`;
   state.user.cards.forEach(c => {
     const isSel = (c.id === state.selectedPaymentCardId);
+    const last4 = String(c.number || '').replace(/\s/g, '').slice(-4);
     html += `
       <div class="pay-card-choice ${isSel ? 'active' : ''}" onclick="selectPaymentCard('${c.id}')">
         <input type="radio" name="payCardRadio" ${isSel ? 'checked' : ''}>
         <span class="card-mini-brand ${c.brand || 'mir'}">${(c.brand || 'MIR').toUpperCase()}</span>
         <div style="flex: 1;">
-          <div style="font-size: 13px; font-weight: 700;">•••• ${c.number.replace(/\s/g, '').slice(-4)} ${c.isDefault ? '<span class="badge-default-card">Основная</span>' : ''}</div>
-          <div style="font-size: 11px; color: var(--text-secondary);">${escapeHtml(c.holder)} · ${c.expiry}</div>
+          <div style="font-size: 13px; font-weight: 700;">•••• ${last4} ${c.isDefault ? '<span class="badge-default-card">Основная</span>' : ''}</div>
+          <div style="font-size: 11px; color: var(--text-secondary);">${escapeHtml(c.holder)} · ${escapeHtml(c.expiry)}</div>
         </div>
       </div>
     `;
   });
 
-  const isNewCardSel = (state.selectedPaymentCardId === 'new_card');
   html += `
-    <div class="pay-card-choice ${isNewCardSel ? 'active' : ''}" onclick="selectPaymentCard('new_card')">
-      <input type="radio" name="payCardRadio" ${isNewCardSel ? 'checked' : ''}>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-      <div style="font-size: 13px; font-weight: 600;">Ввести другую карту вручную</div>
-    </div>
+    <button type="button" class="pay-add-card-btn ${isNewCardSel ? 'active' : ''}" onclick="selectPaymentCard('${isNewCardSel ? defaultCard.id : 'new_card'}')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        ${isNewCardSel
+          ? '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'
+          : '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>'}
+      </svg>
+      <span>${isNewCardSel ? 'Скрыть поля новой карты' : 'Добавить карту'}</span>
+    </button>
   </div>`;
 
   container.innerHTML = html;
 
-  // Autofill if a saved card is selected
-  if (state.selectedPaymentCardId && state.selectedPaymentCardId !== 'new_card') {
+  // Hide manual input fields when a saved card is selected; show them only when adding a new card
+  if (manualWrap) {
+    manualWrap.style.display = isNewCardSel ? 'block' : 'none';
+  }
+
+  // Update visual card preview for selected saved card
+  if (!isNewCardSel) {
     const card = state.user.cards.find(c => c.id === state.selectedPaymentCardId);
     if (card) {
-      const numEl = document.getElementById('cardInputNumber');
-      const expEl = document.getElementById('cardInputExpiry');
-      const holderEl = document.getElementById('cardInputHolder');
-      if (numEl) numEl.value = card.number;
-      if (expEl) expEl.value = card.expiry;
-      if (holderEl) holderEl.value = card.holder;
-
+      const last4 = String(card.number || '').replace(/\s/g, '').slice(-4);
       const mockNum = document.getElementById('cardMockNumber');
       const mockExp = document.getElementById('cardMockExpiry');
       const mockHolder = document.getElementById('cardMockHolder');
       const mockBrand = document.getElementById('cardMockBrand');
-      if (mockNum) mockNum.textContent = card.number;
+      if (mockNum) mockNum.textContent = last4 ? `•••• •••• •••• ${last4}` : card.number;
       if (mockExp) mockExp.textContent = card.expiry;
       if (mockHolder) mockHolder.textContent = card.holder;
       if (mockBrand) mockBrand.textContent = (card.brand || 'МИР').toUpperCase();
@@ -2628,10 +3183,15 @@ function selectPaymentCard(cardId) {
     const expEl = document.getElementById('cardInputExpiry');
     const holderEl = document.getElementById('cardInputHolder');
     const cvcEl = document.getElementById('cardInputCvc');
+    const errHolder = document.getElementById('cardHolderErrorMsg');
     if (numEl) numEl.value = '';
     if (expEl) expEl.value = '';
-    if (holderEl) holderEl.value = '';
+    if (holderEl) {
+      holderEl.value = '';
+      holderEl.classList.remove('form-input-error');
+    }
     if (cvcEl) cvcEl.value = '';
+    if (errHolder) errHolder.classList.remove('visible');
 
     const mockNum = document.getElementById('cardMockNumber');
     const mockExp = document.getElementById('cardMockExpiry');
@@ -2639,7 +3199,9 @@ function selectPaymentCard(cardId) {
     if (mockNum) mockNum.textContent = '•••• •••• •••• ••••';
     if (mockExp) mockExp.textContent = '••/••';
     if (mockHolder) mockHolder.textContent = 'CARD HOLDER';
+    renderPaymentSavedCards();
     if (numEl) numEl.focus();
+    return;
   }
   renderPaymentSavedCards();
 }
@@ -2819,19 +3381,24 @@ function renderFeaturedHero() {
   `;
 }
 
-function getDateSortKey(dateStr) {
-  const part = String(dateStr || '').split('·')[0].trim().toLowerCase();
+function getDateSortKey(movieOrDate) {
+  if (movieOrDate && typeof movieOrDate === 'object' && movieOrDate.isoDate) {
+    return movieOrDate.isoDate;
+  }
+  const str = String(movieOrDate || '');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+  const part = str.split('·')[0].trim().toLowerCase();
   const dayMatch = part.match(/(\d{1,2})/);
   const day = dayMatch ? parseInt(dayMatch[1], 10) : 99;
   const months = ['янв', 'фев', 'мар', 'апр', 'май', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
-  let monthIdx = 10; // default November
+  let monthIdx = 11;
   for (let i = 0; i < months.length; i++) {
     if (part.includes(months[i])) {
       monthIdx = i;
       break;
     }
   }
-  return monthIdx * 100 + day;
+  return `9999-${String(monthIdx + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
 function getHallSortOrder(hallStr) {
@@ -2862,12 +3429,12 @@ function sortMoviesBySchedule(moviesArr, mode = 'datetime') {
       if (cCmp !== 0) return cCmp;
       const hCmp = getHallSortOrder(a.hall) - getHallSortOrder(b.hall);
       if (hCmp !== 0) return hCmp;
-      const dCmp = getDateSortKey(a.date) - getDateSortKey(b.date);
+      const dCmp = getDateSortKey(a).localeCompare(getDateSortKey(b));
       if (dCmp !== 0) return dCmp;
       return getFirstSessionMinutes(a) - getFirstSessionMinutes(b);
     }
-    // Default: chronological by date -> first session time -> cinema -> hall
-    const dCmp = getDateSortKey(a.date) - getDateSortKey(b.date);
+    // Default: chronological by isoDate -> first session time -> cinema -> hall
+    const dCmp = getDateSortKey(a).localeCompare(getDateSortKey(b));
     if (dCmp !== 0) return dCmp;
     const tCmp = getFirstSessionMinutes(a) - getFirstSessionMinutes(b);
     if (tCmp !== 0) return tCmp;
@@ -2882,6 +3449,7 @@ function renderHomeMovies() {
   const seeAll = document.getElementById('homeSeeAllLink');
   const allMovies = sortMoviesBySchedule(Object.values(MOVIES_DATA), 'datetime');
   const cat = state.activeFilter || 'all';
+  const dateFilterIso = state.selectedDateIso || 'all';
 
   if (seeAll) {
     seeAll.textContent = `Вся афиша (${allMovies.length} ${getNoun(allMovies.length, 'фильм', 'фильма', 'фильмов')}) →`;
@@ -2890,6 +3458,7 @@ function renderHomeMovies() {
   if (!list) return;
 
   const filtered = allMovies.filter(movie => {
+    if (dateFilterIso !== 'all' && getMovieIsoDate(movie) !== dateFilterIso) return false;
     if (cat === 'all') return true;
     if (cat === 'horror') return movie.category === 'horror';
     if (cat === 'night') return Boolean(movie.isNightOnly);
@@ -2902,8 +3471,8 @@ function renderHomeMovies() {
   if (filtered.length === 0) {
     list.innerHTML = `
       <div class="tickets-empty-box" style="padding: 28px 16px;">
-        <h3>Фильмов в этой категории нет</h3>
-        <p>Выберите другую категорию или добавьте фильм через панель администратора.</p>
+        <h3>На выбранную дату или категорию фильмов нет</h3>
+        <p>Выберите «Все дни» или другую категорию.</p>
       </div>
     `;
     return;
@@ -2976,9 +3545,12 @@ function updateAdminAccessUI() {
 
 function switchAdminTab(tab) {
   if (!isCurrentUserAdmin()) return;
+  if (state.adminActiveTab === 'tickets' && tab !== 'tickets') {
+    purgeCompletedRefunds();
+  }
   state.adminActiveTab = tab;
 
-  const tabs = ['movies', 'tickets', 'users'];
+  const tabs = ['schedule', 'movies', 'tickets', 'users'];
   tabs.forEach(t => {
     const cap = t.charAt(0).toUpperCase() + t.slice(1);
     const btn = document.getElementById('adminTab' + cap);
@@ -2992,7 +3564,7 @@ function switchAdminTab(tab) {
 
 function setAdminAgeFilter(age, btn) {
   state.adminAgeFilter = age;
-  document.querySelectorAll('.admin-chip').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('#adminPanelMovies .admin-chip').forEach(c => c.classList.remove('active'));
   if (btn) btn.classList.add('active');
   renderAdminMoviesList();
 }
@@ -3002,28 +3574,199 @@ function renderAdminPanel() {
 
   const movies = Object.values(MOVIES_DATA);
   const totalSessions = movies.reduce((sum, m) => sum + ((m.sessions && m.sessions.length) || 0), 0);
-  const adultCount = movies.filter(m => m.age === '18+').length;
-  const activeRevenue = state.tickets
-    .filter(t => t.status === 'active')
-    .reduce((sum, t) => sum + (t.price || 0), 0);
+  const activeTicketsList = (state.tickets || []).filter(t => t.status === 'active');
+  const soldSeatsCount = activeTicketsList.reduce((sum, t) => sum + getTicketSeats(t).length, 0);
+  const activeRevenue = activeTicketsList.reduce((sum, t) => sum + (t.price || 0), 0);
 
   const kpiMovies = document.getElementById('adminKpiMovies');
   const kpiSessions = document.getElementById('adminKpiSessions');
-  const kpiNight = document.getElementById('adminKpiNight');
+  const kpiSeats = document.getElementById('adminKpiSeats');
   const kpiRevenue = document.getElementById('adminKpiRevenue');
 
   if (kpiMovies) kpiMovies.textContent = movies.length;
   if (kpiSessions) kpiSessions.textContent = totalSessions;
-  if (kpiNight) kpiNight.textContent = adultCount;
+  if (kpiSeats) kpiSeats.textContent = soldSeatsCount;
   if (kpiRevenue) kpiRevenue.textContent = formatRub(activeRevenue);
 
-  if (state.adminActiveTab === 'movies') {
+  if (state.adminActiveTab === 'schedule') {
+    renderAdminScheduleBoard();
+  } else if (state.adminActiveTab === 'movies') {
     renderAdminMoviesList();
   } else if (state.adminActiveTab === 'tickets') {
     renderAdminTicketsList();
   } else if (state.adminActiveTab === 'users') {
     renderAdminUsersList();
   }
+}
+
+// ==================== ADMIN DAILY SCHEDULE BOARD (COLUMNS BY HALL) ====================
+function selectAdminScheduleDay(isoDate) {
+  if (!isoDate) return;
+  state.adminScheduleDateIso = isoDate;
+  renderAdminScheduleBoard();
+}
+
+function onAdminScheduleDatePick(isoDate) {
+  if (!isoDate) return;
+  if (!isStrictlyFutureIsoDate(isoDate)) {
+    showToast(`Выберите будущий день (не раньше ${formatIsoDateRu(getMinAllowedMovieIsoDate())})`);
+    const picker = document.getElementById('adminScheduleDatePicker');
+    if (picker) picker.value = state.adminScheduleDateIso;
+    return;
+  }
+  state.adminScheduleDateIso = isoDate;
+  renderAdminScheduleBoard();
+}
+
+function renderAdminScheduleDayPills() {
+  const pillsBar = document.getElementById('adminScheduleDayPills');
+  const datePicker = document.getElementById('adminScheduleDatePicker');
+  const minIso = getMinAllowedMovieIsoDate();
+
+  if (!state.adminScheduleDateIso || !isStrictlyFutureIsoDate(state.adminScheduleDateIso)) {
+    state.adminScheduleDateIso = minIso;
+  }
+
+  if (datePicker) {
+    datePicker.min = minIso;
+    datePicker.value = state.adminScheduleDateIso;
+  }
+  if (!pillsBar) return;
+
+  // Collect next 10 future days + any further dates that already have scheduled movies
+  const daySet = new Set();
+  for (let i = 1; i <= 10; i++) {
+    daySet.add(getFutureIsoDate(i));
+  }
+  Object.values(MOVIES_DATA).forEach(m => {
+    const iso = getMovieIsoDate(m);
+    if (isStrictlyFutureIsoDate(iso)) daySet.add(iso);
+  });
+  if (isStrictlyFutureIsoDate(state.adminScheduleDateIso)) {
+    daySet.add(state.adminScheduleDateIso);
+  }
+
+  const days = [...daySet].sort();
+  const moviesByDay = new Set(Object.values(MOVIES_DATA).map(getMovieIsoDate));
+
+  pillsBar.innerHTML = days.map(iso => {
+    const { wd, num } = formatIsoDateShortRu(iso);
+    const hasMovies = moviesByDay.has(iso);
+    const isActive = iso === state.adminScheduleDateIso;
+    return `
+      <button type="button" class="admin-day-pill ${isActive ? 'active' : ''}" onclick="selectAdminScheduleDay('${iso}')">
+        <span class="adp-wd">${wd}</span>
+        <span class="adp-date">${num}</span>
+        <span class="adp-dot ${hasMovies ? '' : 'empty'}" title="${hasMovies ? 'Есть сеансы' : 'Свободный день'}"></span>
+      </button>
+    `;
+  }).join('');
+}
+
+function renderAdminScheduleBoard() {
+  renderAdminScheduleDayPills();
+
+  const columnsEl = document.getElementById('adminScheduleColumns');
+  const summaryEl = document.getElementById('adminScheduleDaySummary');
+  if (!columnsEl) return;
+
+  const selectedIso = state.adminScheduleDateIso || getMinAllowedMovieIsoDate();
+  const cinemaFilter = document.getElementById('adminScheduleCinemaFilter')?.value || 'all';
+
+  const cinemas = cinemaFilter === 'all' ? ['Руськино', 'Киномакс'] : [cinemaFilter];
+  const standardHalls = ['Зал 1', 'Зал 2', 'Зал 3', 'VIP Зал'];
+
+  const dayMovies = Object.values(MOVIES_DATA).filter(m =>
+    getMovieIsoDate(m) === selectedIso &&
+    (cinemaFilter === 'all' || m.cinema === cinemaFilter)
+  );
+
+  const totalDaySessions = dayMovies.reduce((sum, m) => sum + ((m.sessions && m.sessions.length) || 0), 0);
+  if (summaryEl) {
+    summaryEl.textContent = `${formatIsoDateFullRu(selectedIso)} · ${dayMovies.length} ${getNoun(dayMovies.length, 'фильм', 'фильма', 'фильмов')} · ${totalDaySessions} ${getNoun(totalDaySessions, 'сеанс', 'сеанса', 'сеансов')}`;
+  }
+
+  // Build column descriptors for each cinema + hall
+  const columns = [];
+  cinemas.forEach(cinema => {
+    standardHalls.forEach(hall => {
+      const hallMovies = dayMovies.filter(m => m.cinema === cinema && normalizeHallName(m.hall) === hall);
+      const slots = [];
+      hallMovies.forEach(m => {
+        const durMin = parseDurationMinutes(m.duration);
+        (m.sessions || []).forEach(sess => {
+          const startMin = parseTimeToCinemaMinutes(sess);
+          if (startMin === null) return;
+          slots.push({
+            movie: m,
+            startMin,
+            startLabel: formatCinemaMinutes(startMin),
+            endLabel: formatCinemaMinutes(startMin + durMin),
+            cleanEndLabel: formatCinemaMinutes(startMin + durMin + HALL_TURNOVER_MINUTES)
+          });
+        });
+      });
+      slots.sort((a, b) => a.startMin - b.startMin);
+      columns.push({ cinema, hall, slots });
+    });
+  });
+
+  // Sort busy halls first so the admin immediately sees scheduled movies on mobile and desktop
+  columns.sort((a, b) => {
+    const aBusy = a.slots.length > 0 ? 0 : 1;
+    const bBusy = b.slots.length > 0 ? 0 : 1;
+    if (aBusy !== bBusy) return aBusy - bBusy;
+    const cCmp = a.cinema.localeCompare(b.cinema, 'ru');
+    if (cCmp !== 0) return cCmp;
+    return getHallSortOrder(a.hall) - getHallSortOrder(b.hall);
+  });
+
+  columnsEl.innerHTML = columns.map(col => {
+    const slotsHtml = col.slots.length === 0
+      ? `<div class="schedule-empty-col">Зал свободен весь день</div>`
+      : col.slots.map(s => {
+          const is18 = s.movie.age === '18+';
+          return `
+            <div class="schedule-slot-card ${is18 ? 'is-18' : ''}" onclick="openAdminMovieModal('${s.movie.id}')" style="cursor: pointer;" title="Нажмите, чтобы редактировать фильм">
+              <div class="schedule-slot-card-top">
+                <span class="schedule-slot-time-badge">${s.startLabel} – ${s.endLabel}</span>
+                <span class="thumb-badge" style="position: static;${is18 ? ' background: #dc2626;' : ''}">${escapeHtml(s.movie.age)}</span>
+              </div>
+              <div class="schedule-slot-movie-title">${escapeHtml(s.movie.title)}</div>
+              <div class="schedule-slot-movie-meta">
+                <span>${escapeHtml(s.movie.format)} · уборка до ${s.cleanEndLabel}</span>
+                <b>от ${formatRub(s.movie.price)}</b>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+    return `
+      <div class="schedule-hall-col">
+        <div class="schedule-hall-col-head">
+          <span class="schedule-hall-col-title">${escapeHtml(col.cinema)} · ${escapeHtml(col.hall)}</span>
+          <span class="schedule-hall-col-meta">${col.slots.length} ${getNoun(col.slots.length, 'сеанс', 'сеанса', 'сеансов')}</span>
+        </div>
+        <div class="schedule-hall-col-body">
+          ${slotsHtml}
+          <button type="button" class="schedule-col-add-btn" onclick="openAdminMovieModalForSlot('${escapeHtml(col.cinema)}', '${escapeHtml(col.hall)}', '${selectedIso}')">
+            + Добавить фильм в этот зал
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openAdminMovieModalForSlot(cinema, hall, isoDate) {
+  openAdminMovieModal(null);
+  const cinemaEl = document.getElementById('adminMovieCinema');
+  const hallEl = document.getElementById('adminMovieHall');
+  const dateEl = document.getElementById('adminMovieDate');
+  if (cinemaEl) cinemaEl.value = cinema;
+  if (hallEl) hallEl.value = normalizeHallName(hall);
+  if (dateEl && isStrictlyFutureIsoDate(isoDate)) dateEl.value = isoDate;
+  onAdminScheduleParamChange();
 }
 
 function renderAdminMoviesList() {
@@ -3136,19 +3879,28 @@ function renderAdminMoviesList() {
 
 function populateAdminTicketMovieFilter() {
   const selectEl = document.getElementById('adminTicketMovieFilter');
-  if (!selectEl) return;
-  const prevVal = selectEl.value || 'all';
-  const titles = [...new Set((state.tickets || []).map(t => getTicketMovieInfo(t).title))].sort((a, b) => a.localeCompare(b, 'ru'));
-  selectEl.innerHTML = `<option value="all">Все фильмы</option>` +
-    titles.map(title => `<option value="${escapeHtml(title)}">${escapeHtml(title)}</option>`).join('');
-  if (prevVal !== 'all' && titles.includes(prevVal)) {
-    selectEl.value = prevVal;
-  } else {
-    selectEl.value = 'all';
+  if (selectEl) {
+    const prevVal = selectEl.value || 'all';
+    const titles = [...new Set((state.tickets || []).map(t => getTicketMovieInfo(t).title))].sort((a, b) => a.localeCompare(b, 'ru'));
+    selectEl.innerHTML = `<option value="all">Все фильмы</option>` +
+      titles.map(title => `<option value="${escapeHtml(title)}">${escapeHtml(title)}</option>`).join('');
+    selectEl.value = (prevVal !== 'all' && titles.includes(prevVal)) ? prevVal : 'all';
   }
 }
 
+function clearAdminTicketUserFilter() {
+  const userEl = document.getElementById('adminTicketUserFilter');
+  if (userEl) {
+    userEl.value = '';
+    userEl.focus();
+  }
+  renderAdminTicketsList();
+}
+
 function setAdminTicketStatusFilter(status, btn) {
+  if (state.adminTicketStatusFilter === 'cancelled' && status !== 'cancelled') {
+    purgeCompletedRefunds();
+  }
   state.adminTicketStatusFilter = status;
   document.querySelectorAll('#adminPanelTickets .admin-chip').forEach(c => c.classList.remove('active'));
   if (btn) btn.classList.add('active');
@@ -3156,12 +3908,17 @@ function setAdminTicketStatusFilter(status, btn) {
 }
 
 function resetAdminTicketFilters() {
+  if (state.adminTicketStatusFilter === 'cancelled') {
+    purgeCompletedRefunds();
+  }
   const searchEl = document.getElementById('adminTicketSearch');
   const movieEl = document.getElementById('adminTicketMovieFilter');
   const cinemaEl = document.getElementById('adminTicketCinemaFilter');
+  const userEl = document.getElementById('adminTicketUserFilter');
   if (searchEl) searchEl.value = '';
   if (movieEl) movieEl.value = 'all';
   if (cinemaEl) cinemaEl.value = 'all';
+  if (userEl) userEl.value = '';
   state.adminTicketStatusFilter = 'all';
   document.querySelectorAll('#adminPanelTickets .admin-chip').forEach(c => {
     c.classList.toggle('active', c.getAttribute('data-ticket-status') === 'all');
@@ -3181,8 +3938,13 @@ function renderAdminTicketsList() {
   const statusFilter = state.adminTicketStatusFilter || 'all';
   const movieFilter = document.getElementById('adminTicketMovieFilter')?.value || 'all';
   const cinemaFilter = document.getElementById('adminTicketCinemaFilter')?.value || 'all';
+  const userRawQuery = (document.getElementById('adminTicketUserFilter')?.value || '').trim();
+  const userQuery = userRawQuery.toLowerCase().replace(/^@+/, '');
 
-  const hasActiveFilters = Boolean(q || statusFilter !== 'all' || movieFilter !== 'all' || cinemaFilter !== 'all');
+  const userClearBtn = document.getElementById('adminTicketUserClearBtn');
+  if (userClearBtn) userClearBtn.style.display = userRawQuery ? 'inline-flex' : 'none';
+
+  const hasActiveFilters = Boolean(q || statusFilter !== 'all' || movieFilter !== 'all' || cinemaFilter !== 'all' || userQuery);
   if (resetBtn) resetBtn.style.display = hasActiveFilters ? 'inline-block' : 'none';
 
   const allTickets = (state.tickets || []).slice().reverse();
@@ -3197,14 +3959,37 @@ function renderAdminTicketsList() {
     return;
   }
 
+  // Index registered users once for fast O(1) lookup by username
+  const usersByUsername = new Map();
+  getUsersDatabase().forEach(u => {
+    if (u && u.username) usersByUsername.set(String(u.username).toLowerCase(), u);
+  });
+
   const filtered = allTickets.filter(t => {
     const info = getTicketMovieInfo(t);
+    const ownerKey = String(t.ownerUsername || '__guest__').toLowerCase();
     if (statusFilter !== 'all' && t.status !== statusFilter) return false;
     if (movieFilter !== 'all' && info.title !== movieFilter) return false;
     if (cinemaFilter !== 'all' && info.cinema !== cinemaFilter) return false;
 
+    if (userQuery) {
+      const regUser = usersByUsername.get(ownerKey);
+      const accountHaystack = ownerKey === '__guest__'
+        ? 'гость guest без входа'
+        : [
+            ownerKey,
+            `@${ownerKey}`,
+            t.ownerName || '',
+            regUser ? (regUser.name || '') : '',
+            regUser ? (regUser.email || '') : '',
+            regUser ? (regUser.phone || '') : ''
+          ].join(' ').toLowerCase();
+      if (!accountHaystack.includes(userQuery)) return false;
+    }
+
     if (q) {
       const buyer = (t.ownerUsername && t.ownerUsername !== '__guest__') ? `@${t.ownerUsername} ${t.ownerName || ''}` : 'гость';
+      const seatTokens = getTicketSeats(t).map(s => `ряд ${s.row} место ${s.col} р${s.row} м${s.col}`).join(' ');
       const haystack = [
         t.id,
         buyer,
@@ -3212,10 +3997,8 @@ function renderAdminTicketsList() {
         info.cinema,
         info.hall,
         info.dateLabel,
-        `ряд ${t.row}`,
-        `место ${t.col}`,
-        `р${t.row}`,
-        `м${t.col}`
+        formatTicketSeatsText(t, false),
+        seatTokens
       ].join(' ').toLowerCase();
       if (!haystack.includes(q)) return false;
     }
@@ -3240,23 +4023,78 @@ function renderAdminTicketsList() {
   container.innerHTML = filtered.map(t => {
     const info = getTicketMovieInfo(t);
     const isActive = t.status === 'active';
+    const seatCount = getTicketSeats(t).length;
+    const seatsText = formatTicketSeatsText(t, false);
     const buyerLabel = t.ownerUsername && t.ownerUsername !== '__guest__'
       ? `@${t.ownerUsername}`
       : 'Гость';
-    return `
-      <div class="admin-data-card">
-        <div style="min-width: 0;">
-          <div style="font-size: 13px; font-weight: 700; color: var(--text-primary);">${escapeHtml(info.title)}</div>
-          <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
-            ${escapeHtml(info.dateLabel)} · ${escapeHtml(info.cinema)} (${escapeHtml(info.hall)}) · Ряд ${t.row}, Место ${t.col}${t.isVip ? ' (VIP)' : ''}
+
+    if (isActive) {
+      return `
+        <div class="admin-data-card">
+          <div style="min-width: 0;">
+            <div style="font-size: 13px; font-weight: 700; color: var(--text-primary);">${escapeHtml(info.title)}</div>
+            <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
+              ${escapeHtml(info.dateLabel)} · ${escapeHtml(info.cinema)} (${escapeHtml(info.hall)}) · ${escapeHtml(seatsText)}
+            </div>
+            <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
+              Код ${escapeHtml(t.id)} · ${seatCount} ${getNoun(seatCount, 'место', 'места', 'мест')} · Покупатель: <b>${escapeHtml(buyerLabel)}</b> · ${formatRub(t.price)}
+            </div>
           </div>
-          <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
-            Код ${escapeHtml(t.id)} · Покупатель: <b>${escapeHtml(buyerLabel)}</b> · ${formatRub(t.price)}
+          <span class="admin-status-badge active">Активен</span>
+        </div>
+      `;
+    }
+
+    const isDone = getTicketRefundStatus(t) === 'completed';
+    return `
+      <div class="admin-data-card refund-card">
+        <div class="admin-data-card-top">
+          <div style="min-width: 0;">
+            <div style="font-size: 13px; font-weight: 700; color: var(--text-primary);">${escapeHtml(info.title)}</div>
+            <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
+              ${escapeHtml(info.dateLabel)} · ${escapeHtml(info.cinema)} (${escapeHtml(info.hall)}) · ${escapeHtml(seatsText)}
+            </div>
+            <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
+              Код ${escapeHtml(t.id)} · ${seatCount} ${getNoun(seatCount, 'место', 'места', 'мест')} · Покупатель: <b>${escapeHtml(buyerLabel)}</b> · ${formatRub(t.price)}
+            </div>
+          </div>
+          <span class="admin-status-badge ${isDone ? 'refund-done' : 'cancelled'}">
+            ${isDone ? 'Возврат выполнен' : 'Возврат'}
+          </span>
+        </div>
+
+        <div class="refund-status-box ${isDone ? 'completed' : ''}">
+          <div class="refund-status-row">
+            <span class="refund-pill ${isDone ? 'completed' : 'processing'}">
+              ${isDone ? '✓ Возврат выполнен' : '↺ Возврат выполняется'}
+            </span>
+            <span style="font-size: 11px; color: var(--text-secondary);">
+              ${isDone ? `Проверено: ${escapeHtml(t.refundCheckedAt || 'Сегодня')}` : `Запрос: ${escapeHtml(t.refundRequestedAt || 'Сегодня')}`}
+            </span>
+          </div>
+          <div class="refund-status-desc">
+            ${isDone
+              ? `Проверка завершена: ошибок не обнаружено. Возврат ${formatRub(t.refundAmount)} успешно выполнен.`
+              : `Заявка в обработке банка, ошибок не обнаружено. Скоро деньги поступят покупателю (${formatRub(t.refundAmount)}).`
+            }
           </div>
         </div>
-        <span class="admin-status-badge ${isActive ? 'active' : 'cancelled'}">
-          ${isActive ? 'Активен' : 'Возврат'}
-        </span>
+
+        <div class="refund-card-actions">
+          <button type="button" class="admin-act-btn" onclick="openRefundStatusModal('${escapeHtml(t.id)}', true)">
+            <span>Подробнее</span>
+          </button>
+          ${isDone
+            ? `<button type="button" class="admin-act-btn" disabled style="opacity: 0.72; cursor: default;">
+                 <span>✓ Возврат выполнен</span>
+               </button>`
+            : `<button type="button" class="admin-act-btn accent" onclick="adminRefreshRefundStatus('${escapeHtml(t.id)}', this)">
+                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                 <span>Обновить информацию</span>
+               </button>`
+          }
+        </div>
       </div>
     `;
   }).join('');
@@ -3298,13 +4136,39 @@ function renderAdminUsersList() {
           ${isSelf
             ? '<span style="font-size: 11px; color: var(--text-secondary); font-weight: 600;">Текущий аккаунт (вы)</span>'
             : `<button type="button" class="admin-act-btn ${isAdmin ? 'danger' : 'accent'}" onclick="toggleUserAdminRole('${escapeHtml(u.username)}')">
-                 <span>${isAdmin ? 'Снять права администратора' : 'Назначить администратором'}</span>
+                 <span>${isAdmin ? 'Снять права админа' : 'Назначить админом'}</span>
+               </button>
+               <button type="button" class="admin-act-btn danger" style="flex: 0 0 auto;" onclick="deleteAdminUser('${escapeHtml(u.username)}')" title="Удалить аккаунт">
+                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+                 <span>Удалить</span>
                </button>`
           }
         </div>
       </div>
     `;
   }).join('');
+}
+
+function deleteAdminUser(targetUsername) {
+  if (!isCurrentUserAdmin()) {
+    showToast('Доступ разрешён только администратору');
+    return;
+  }
+
+  const currentUsername = (state.user && state.user.username || '').toLowerCase();
+  const targetLower = String(targetUsername || '').toLowerCase();
+  if (targetLower === currentUsername) {
+    showToast('Нельзя удалить текущий аккаунт');
+    return;
+  }
+
+  const users = getUsersDatabase();
+  const filtered = users.filter(u => (u.username || '').toLowerCase() !== targetLower);
+  if (filtered.length === users.length) return;
+
+  saveUsersDatabase(filtered);
+  renderAdminUsersList();
+  showToast(`Аккаунт @${targetUsername} удалён`);
 }
 
 function toggleUserAdminRole(targetUsername) {
@@ -3380,19 +4244,25 @@ function formatCinemaMinutes(totalMin) {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-function getHallBusyIntervals(cinema, hall, datePart, excludeMovieId = '') {
+function getHallBusyIntervals(cinema, hall, dateIsoOrRu, excludeMovieId = '') {
   const targetCinema = String(cinema || '').trim().toLowerCase();
   const targetHall = normalizeHallName(hall).toLowerCase();
-  const targetDate = String(datePart || '').trim().toLowerCase();
+  const isIsoTarget = Boolean(parseIsoToLocalDate(dateIsoOrRu));
+  const targetDateLower = String(dateIsoOrRu || '').trim().toLowerCase();
 
   const intervals = [];
   Object.values(MOVIES_DATA).forEach(m => {
     if (excludeMovieId && m.id === excludeMovieId) return;
     const mCinema = String(m.cinema || '').trim().toLowerCase();
     const mHall = normalizeHallName(m.hall).toLowerCase();
-    const mDate = String((m.date || '').split('·')[0] || '').trim().toLowerCase();
+    if (mCinema !== targetCinema || mHall !== targetHall) return;
 
-    if (mCinema !== targetCinema || mHall !== targetHall || mDate !== targetDate) return;
+    const mIso = getMovieIsoDate(m);
+    const mDateRu = String((m.date || '').split('·')[0] || '').trim().toLowerCase();
+    const dateMatches = isIsoTarget
+      ? (mIso === dateIsoOrRu)
+      : (mDateRu === targetDateLower);
+    if (!dateMatches) return;
 
     const durMin = parseDurationMinutes(m.duration);
     const slotMin = durMin + HALL_TURNOVER_MINUTES;
@@ -3514,12 +4384,21 @@ function onAdminScheduleParamChange() {
   const editId = document.getElementById('adminEditMovieId')?.value.trim() || '';
   const cinema = document.getElementById('adminMovieCinema')?.value || 'Руськино';
   const hall = document.getElementById('adminMovieHall')?.value || 'Зал 1';
-  const datePart = document.getElementById('adminMovieDate')?.value.trim() || '17 ноября';
+  const dateInput = document.getElementById('adminMovieDate');
+  const dateErr = document.getElementById('adminDateErrorMsg');
+  const dateIso = dateInput ? dateInput.value.trim() : getMinAllowedMovieIsoDate();
   const durationStr = document.getElementById('adminMovieDuration')?.value.trim() || '2 ч 00 мин';
+
+  const isFutureDate = isStrictlyFutureIsoDate(dateIso);
+  if (dateInput) dateInput.classList.toggle('form-input-error', !isFutureDate);
+  if (dateErr) {
+    dateErr.textContent = `Дата показа должна быть будущим днём (не раньше ${formatIsoDateRu(getMinAllowedMovieIsoDate())})`;
+    dateErr.classList.toggle('visible', !isFutureDate);
+  }
 
   const durMin = parseDurationMinutes(durationStr);
   const slotMin = durMin + HALL_TURNOVER_MINUTES;
-  const busyIntervals = getHallBusyIntervals(cinema, hall, datePart, editId);
+  const busyIntervals = getHallBusyIntervals(cinema, hall, dateIso, editId);
 
   // Automatically drop any previously clicked slot that no longer fits after hall/date/duration change
   const kept = [];
@@ -3564,10 +4443,10 @@ function toggleScheduleSlot(timeStr) {
     const editId = document.getElementById('adminEditMovieId')?.value.trim() || '';
     const cinema = document.getElementById('adminMovieCinema')?.value || 'Руськино';
     const hall = document.getElementById('adminMovieHall')?.value || 'Зал 1';
-    const datePart = document.getElementById('adminMovieDate')?.value.trim() || '17 ноября';
+    const dateIso = document.getElementById('adminMovieDate')?.value.trim() || getMinAllowedMovieIsoDate();
     const durationStr = document.getElementById('adminMovieDuration')?.value.trim() || '2 ч 00 мин';
 
-    const testCheck = validateProposedSessions(cinema, hall, datePart, durationStr, [...current, timeStr], editId);
+    const testCheck = validateProposedSessions(cinema, hall, dateIso, durationStr, [...current, timeStr], editId);
     if (!testCheck.valid) {
       showToast('Это время занято или пересекается с другим сеансом');
       return;
@@ -3600,19 +4479,21 @@ function updateAdminScheduleHelper() {
   const editId = document.getElementById('adminEditMovieId')?.value.trim() || '';
   const cinema = document.getElementById('adminMovieCinema')?.value || 'Руськино';
   const hall = document.getElementById('adminMovieHall')?.value || 'Зал 1';
-  const datePart = document.getElementById('adminMovieDate')?.value.trim() || '17 ноября';
+  const dateIso = document.getElementById('adminMovieDate')?.value.trim() || '';
+  const dateValid = isStrictlyFutureIsoDate(dateIso);
+  const dateLabel = dateValid ? formatIsoDateRu(dateIso) : 'Неверная дата';
   const durationStr = document.getElementById('adminMovieDuration')?.value.trim() || '2 ч 00 мин';
   const sessionsArr = (state.adminSelectedSessions || []).slice();
 
-  const check = validateProposedSessions(cinema, hall, datePart, durationStr, sessionsArr, editId);
+  const check = validateProposedSessions(cinema, hall, dateIso, durationStr, sessionsArr, editId);
 
-  // Disable Save button until at least one valid, non-overlapping slot is picked
+  // Disable Save button unless date is strictly future (> today) AND at least one valid free slot is picked
   if (saveBtn) {
-    saveBtn.disabled = !check.valid;
+    saveBtn.disabled = !(dateValid && check.valid);
   }
 
   const busyHtml = check.busyIntervals.length === 0
-    ? `<div class="schedule-free-empty">На дату «${escapeHtml(datePart)}» зал полностью свободен</div>`
+    ? `<div class="schedule-free-empty">На дату «${escapeHtml(dateLabel)}» зал полностью свободен</div>`
     : `<div class="schedule-busy-list">
          ${check.busyIntervals.map(b => `
            <div class="schedule-busy-item">
@@ -3633,7 +4514,11 @@ function updateAdminScheduleHelper() {
     const busyMatch = check.busyIntervals.find(b => intervalsOverlap(t, tEnd, b.start, b.end));
     const selfMatch = !isSelected && check.parsedIntervals.find(p => intervalsOverlap(t, tEnd, p.start, p.end));
 
-    if (isSelected && !busyMatch) {
+    if (!dateValid) {
+      slotButtons.push(
+        `<button type="button" class="schedule-time-slot busy" disabled title="Сначала выберите будущую дату">${label}</button>`
+      );
+    } else if (isSelected && !busyMatch) {
       slotButtons.push(
         `<button type="button" class="schedule-time-slot selected" onclick="toggleScheduleSlot('${label}')" title="Выбрано (${label}–${formatCinemaMinutes(tEnd)}). Нажмите, чтобы убрать">${label}</button>`
       );
@@ -3653,7 +4538,9 @@ function updateAdminScheduleHelper() {
   }
 
   let statusHtml = '';
-  if (sessionsArr.length === 0) {
+  if (!dateValid) {
+    statusHtml = `<div class="schedule-status-banner conflict">Дата показа может быть только будущим днём (не раньше ${escapeHtml(formatIsoDateRu(getMinAllowedMovieIsoDate()))})</div>`;
+  } else if (sessionsArr.length === 0) {
     statusHtml = `<div class="schedule-status-banner info">Нажмите на один или несколько свободных слотов в сетке выше</div>`;
   } else if (check.conflicts.length > 0) {
     statusHtml = `
@@ -3670,7 +4557,7 @@ function updateAdminScheduleHelper() {
 
   box.innerHTML = `
     <div class="schedule-box-header">
-      <span class="schedule-box-title">${escapeHtml(cinema)} · ${escapeHtml(normalizeHallName(hall))} · ${escapeHtml(datePart)}</span>
+      <span class="schedule-box-title">${escapeHtml(cinema)} · ${escapeHtml(normalizeHallName(hall))} · ${escapeHtml(dateLabel)}</span>
       <span class="schedule-box-duration">Слот: ${check.durMin} + ${HALL_TURNOVER_MINUTES} мин</span>
     </div>
     <div>
@@ -3702,6 +4589,16 @@ function openAdminMovieModal(movieId = null) {
   const errEl = document.getElementById('adminMovieFormError');
   if (errEl) errEl.classList.remove('visible');
 
+  const dateErr = document.getElementById('adminDateErrorMsg');
+  if (dateErr) dateErr.classList.remove('visible');
+
+  const dateInput = document.getElementById('adminMovieDate');
+  const minIso = getMinAllowedMovieIsoDate();
+  if (dateInput) {
+    dateInput.min = minIso;
+    dateInput.classList.remove('form-input-error');
+  }
+
   const fileInput = document.getElementById('adminPosterFileInput');
   if (fileInput) fileInput.value = '';
   state.adminTempPosterDataUrl = '';
@@ -3722,7 +4619,8 @@ function openAdminMovieModal(movieId = null) {
     document.getElementById('adminMovieCinema').value = m.cinema || 'Руськино';
     document.getElementById('adminMovieHall').value = normalizeHallName(m.hall || 'Зал 1');
     document.getElementById('adminMovieFormat').value = m.format || '2D';
-    document.getElementById('adminMovieDate').value = (m.date || '17 ноября').split('·')[0].trim();
+    const movieIso = getMovieIsoDate(m);
+    if (dateInput) dateInput.value = isStrictlyFutureIsoDate(movieIso) ? movieIso : minIso;
     state.adminSelectedSessions = (m.sessions || []).slice();
     document.getElementById('adminMoviePrice').value = m.price || 1200;
     document.getElementById('adminMovieVipPrice').value = m.vipPrice || 1600;
@@ -3746,7 +4644,8 @@ function openAdminMovieModal(movieId = null) {
     document.getElementById('adminMovieCinema').value = 'Руськино';
     document.getElementById('adminMovieHall').value = 'Зал 1';
     document.getElementById('adminMovieFormat').value = '2D Dolby Atmos';
-    document.getElementById('adminMovieDate').value = '17 ноября';
+    const defaultNewIso = isStrictlyFutureIsoDate(state.adminScheduleDateIso) ? state.adminScheduleDateIso : minIso;
+    if (dateInput) dateInput.value = defaultNewIso;
     state.adminSelectedSessions = [];
     document.getElementById('adminMoviePrice').value = 1200;
     document.getElementById('adminMovieVipPrice').value = 1600;
@@ -3858,7 +4757,16 @@ function saveAdminMovie() {
   const cinema = document.getElementById('adminMovieCinema').value;
   const hall = document.getElementById('adminMovieHall').value.trim() || 'Зал 1';
   const format = document.getElementById('adminMovieFormat').value;
-  const datePart = document.getElementById('adminMovieDate').value.trim() || '17 ноября';
+  const dateIso = document.getElementById('adminMovieDate').value.trim();
+
+  // Strictly require a future date (> today)
+  if (!isStrictlyFutureIsoDate(dateIso)) {
+    const dateErr = document.getElementById('adminDateErrorMsg');
+    if (dateErr) dateErr.classList.add('visible');
+    showFormErr(`Дата показа может быть только будущим днём (начиная с ${formatIsoDateRu(getMinAllowedMovieIsoDate())})`);
+    return;
+  }
+  const datePart = formatIsoDateRu(dateIso);
 
   const sessions = (state.adminSelectedSessions || []).slice();
   if (sessions.length === 0) {
@@ -3867,7 +4775,7 @@ function saveAdminMovie() {
   }
 
   // Strictly block hall/time overlaps with existing movies or self-overlapping sessions
-  const scheduleCheck = validateProposedSessions(cinema, hall, datePart, duration, sessions, editId);
+  const scheduleCheck = validateProposedSessions(cinema, hall, dateIso, duration, sessions, editId);
   updateAdminScheduleHelper();
   if (!scheduleCheck.valid) {
     showFormErr(scheduleCheck.conflicts[0] || 'В этом зале на выбранное время уже стоит другой сеанс');
@@ -3918,6 +4826,7 @@ function saveAdminMovie() {
   MOVIES_DATA[movieId] = {
     id: movieId,
     title,
+    isoDate: dateIso,
     date: `${datePart} · ${normalizedSessions[0]}`,
     sessions: normalizedSessions,
     isNightOnly,
@@ -3949,6 +4858,7 @@ function saveAdminMovie() {
   }
 
   if (errEl) errEl.classList.remove('visible');
+  state.adminScheduleDateIso = dateIso;
   closeModal('adminMovieModal');
   renderAllMovieCatalogViews();
   showToast(editId ? `Фильм «${title}» обновлён` : `Фильм «${title}» добавлен в прокат`);
@@ -4019,6 +4929,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const fb = getFallbackMovie();
     if (fb) state.currentMovieId = fb.id;
   }
+  renderHomeDatePills();
   renderAllMovieCatalogViews();
 
   renderHallGrid();
